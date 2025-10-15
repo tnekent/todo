@@ -1,4 +1,5 @@
 import { TodoEntryList } from "./todo";
+import moment from "moment";
 
 class DOMTodoEntry {
   constructor(entry) {
@@ -104,6 +105,7 @@ export class DOMTodoEntryMaker {
 
     this.inpDate = inpDate;
     inpDate.type = "date";
+    inpDate.min = moment().format('yyyy-MM-DD');
     labelDate.textContent = "Due Date: ";
     divDate.append(labelDate, inpDate);
     return divDate;
