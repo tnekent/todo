@@ -4,10 +4,19 @@ const PRIORITY = {
   HIGH: 3
 }
 
-export class TodoEntry {
+class TodoEntry {
   constructor(title, desc, dueDate) {
     this.title = title;
     this.desc = desc;
     this.dueDate = dueDate;
   }
+}
+
+export const TodoEntryList = {
+  entries: new Map(),
+  addNewEntry(id, ...data) {
+    const entry = new TodoEntry(...data);
+    this.entries.set(id, entry);
+    return entry;
+  },
 }

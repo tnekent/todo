@@ -1,12 +1,12 @@
-import { DOMTodoEntry, DOMTodoEntryMaker } from "./dom";
-import { TodoEntry } from "./todo";
+import { DOMTodoEntryList, DOMTodoEntryMaker } from "./dom";
+import { TodoEntryList } from "./todo";
 
-const entrymaker = new DOMTodoEntryMaker();
+const domEntryList = new DOMTodoEntryList();
+const entrymaker = new DOMTodoEntryMaker(domEntryList);
 entrymaker.display(document.body);
 
-const entry = new TodoEntry("buy food", "no sweets", new Date());
-const entry2 = new TodoEntry("sleep", "", new Date(2026, 7, 20));
-const domEntry = new DOMTodoEntry(entry);
-const domEntry2 = new DOMTodoEntry(entry2);
-domEntry.display(document.body);
-domEntry2.display(document.body);
+const entry = TodoEntryList.addNewEntry(crypto.randomUUID(), "buy food", "no sweets", new Date());
+const entry2 = TodoEntryList.addNewEntry(crypto.randomUUID(), "sleep", "", new Date(2026, 7, 20));
+domEntryList.addEntryToDOM(entry);
+domEntryList.addEntryToDOM(entry2);
+domEntryList.display(document.body);

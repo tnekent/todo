@@ -1,4 +1,6 @@
-export class DOMTodoEntry {
+import { TodoEntryList } from "./todo";
+
+class DOMTodoEntry {
   constructor(entry) {
     this.entry = entry;
   }
@@ -33,14 +35,33 @@ export class DOMTodoEntry {
     const dueDate = this.createDueDate();
     const divEntry = document.createElement("div");
 
+    divEntry.dataset.uuid = this.entry.id;
     divEntry.append(title, desc, dueDate);
     parent.append(divEntry);
   }
 }
 
-export class DOMTodoEntryMaker {
+export class DOMTodoEntryList {
   constructor() {
+    this.divList = document.createElement("div");
+  }
 
+  addEntryToDOM(entry) {
+    const domEntry = new DOMTodoEntry(entry);
+    domEntry.display(this.divList);
+  }
+
+  display(parent) {
+    parent.append(this.divList);
+  }
+}
+
+export class DOMTodoEntryMaker {
+  constructor(domEntryList) {
+    this.inpTitle;
+    this.inpDesc;
+    this.inpDate;
+    this.domEntryList = domEntryList;
   }
 
   createTitleInput() {
@@ -48,6 +69,7 @@ export class DOMTodoEntryMaker {
     const inpTitle = document.createElement("input");
     const divTitle = document.createElement("div");
 
+    this.inpTitle = inpTitle;
     labelTitle.textContent = "Title: ";
     divTitle.append(labelTitle, inpTitle);
     return divTitle;
@@ -58,6 +80,7 @@ export class DOMTodoEntryMaker {
     const inpDesc = document.createElement("input");
     const divDesc = document.createElement("div");
 
+    this.inpDesc = inpDesc;
     labelDesc.textContent = "Description: ";
     divDesc.append(labelDesc, inpDesc);
     return divDesc;
@@ -68,6 +91,7 @@ export class DOMTodoEntryMaker {
     const inpDate = document.createElement("input");
     const divDate = document.createElement("div");
 
+    this.inpDate = inpDate;
     inpDate.type = "date";
     labelDate.textContent = "Due Date: ";
     divDate.append(labelDate, inpDate);
@@ -77,6 +101,15 @@ export class DOMTodoEntryMaker {
   createSubmit() {
     const btnSubmit = document.createElement("button");
     btnSubmit.textContent = "Submit";
+    btnSubmit.addEventListener("click", (e) => {
+      const title = this.inpTitle.value;
+      const desc = this.inpDesc.value;
+      const dueDate = this.inpDate.valueAsDate;
+      const id = crypto.randomUUID();
+
+      const entry = TodoEntryList.addNewEntry(id, title, desc, dueDate);
+      this.domEntryList.addEntryToDOM(entry);
+    })
     return btnSubmit;
   }
 
@@ -91,3 +124,4 @@ export class DOMTodoEntryMaker {
     parent.append(divInputs);
   }
 }
+
