@@ -1,5 +1,8 @@
-import { DOMTodoEntry } from "./dom";
+import { DOMTodoEntry, DOMTodoEntryMaker } from "./dom";
 import { TodoEntry } from "./todo";
+
+const entrymaker = new DOMTodoEntryMaker();
+entrymaker.display(document.body);
 
 const entry = new TodoEntry("buy food", "no sweets", new Date());
 const entry2 = new TodoEntry("sleep", "", new Date(2026, 7, 20));
