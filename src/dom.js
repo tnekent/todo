@@ -125,8 +125,15 @@ export class DOMTodoEntryMaker {
 
       const entry = TodoEntryList.addNewEntry(id, title, desc, dueDate);
       this.domEntryList.addEntryToDOM(entry);
+      this.resetInputs();
     })
     return btnSubmit;
+  }
+
+  resetInputs() {
+    this.inpTitle.value = "";
+    this.inpDesc.value = "";
+    this.inpDate.value = null;
   }
 
   display(parent) {
