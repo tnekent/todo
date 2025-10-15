@@ -9,6 +9,7 @@ class TodoEntry {
     this.title = title;
     this.desc = desc;
     this.dueDate = dueDate;
+    this.done = false;
   }
 }
 

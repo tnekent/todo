@@ -31,14 +31,23 @@ class DOMTodoEntry {
     return pDueDate;
   }
 
+  createDoneToggle() {
+    const chkDone = document.createElement("input");
+    chkDone.type = "checkbox";
+    chkDone.checked = this.entry.done;
+    return chkDone;
+  }
+
+
   display(parent) {
     const title = this.createTitle();
     const desc = this.createDesc();
     const dueDate = this.createDueDate();
+    const doneToggle = this.createDoneToggle();
     const divEntry = document.createElement("div");
 
     divEntry.dataset.uuid = this.entry.id;
-    divEntry.append(title, desc, dueDate);
+    divEntry.append(doneToggle, title, desc, dueDate);
     parent.append(divEntry);
   }
 }
@@ -108,6 +117,11 @@ export class DOMTodoEntryMaker {
       const desc = this.inpDesc.value;
       const dueDate = this.inpDate.valueAsDate;
       const id = crypto.randomUUID();
+
+      if (!title || !desc) {
+        alert("Title and description are required.");
+        return;
+      }
 
       const entry = TodoEntryList.addNewEntry(id, title, desc, dueDate);
       this.domEntryList.addEntryToDOM(entry);
