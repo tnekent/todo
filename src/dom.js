@@ -19,13 +19,15 @@ class DOMTodoEntry {
 
   createDueDate() {
     const pDueDate = document.createElement("p");
-    const formattedDate = this.entry.dueDate.toLocaleString(undefined, {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    if (this.entry.dueDate) {
+      const formattedDate = this.entry.dueDate.toLocaleString(undefined, {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      });
 
-    pDueDate.textContent = formattedDate;
+      pDueDate.textContent = formattedDate;
+    }
     return pDueDate;
   }
 
