@@ -1,0 +1,89 @@
+:root {
+  --entrymaker-bor-rad: 20px;
+  --entrymaker-box-shadow: 7px 7px 1px #111;
+}
+
+body {
+  padding: 20px;
+  font-family: sans-serif;
+}
+
+.entrymaker {
+  display: grid;
+  display: flex;
+  grid-template-columns: 1fr 100px;
+  gap: 20px;
+}
+
+.todo-inps {
+  padding: 20px 30px;
+  flex: 1;
+  display: flex;
+  flex-flow: nowrap column;
+  gap: 10px;
+  border: 8px solid darkseagreen;
+  border-radius: var(--entrymaker-bor-rad);
+  box-shadow: var(--entrymaker-box-shadow);
+}
+
+.title-inp,
+.desc-inp {
+  display: flex;
+}
+
+.title-inp input,
+.desc-inp input {
+  flex: 1;
+  border: none;
+  border-bottom: 2px solid #555;
+  outline: none;
+}
+
+.title-inp input {
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+.desc-inp {
+  margin-bottom: 15px;
+}
+
+.addprop-inps {
+  border: 5px solid hsl(var(--addprop-hue), 45%, 78%);
+  background: hsl(var(--addprop-hue), 75%, 96%);
+  width: max-content;
+  padding: 5px 12px;
+  border-radius: 10px;
+}
+
+.duedate-inp {
+  --addprop-hue: 272;
+}
+
+.duedate-inp input {
+  border: 2px solid #444;
+  text-align: center;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.addprop--colorize,
+.addprop--colorize * {
+  background: hsl(var(--addprop-hue), 45%, 78%);
+  font-weight: bold;
+  box-shadow: none;
+}
+
+.submit-inp {
+  background: #2ec2fe;
+  width: max(20px, 10%);
+  border: none;
+  border-radius: var(--entrymaker-bor-rad);
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: var(--entrymaker-box-shadow);
+}
+
+.submit-inp:hover {
+  filter: brightness(0.9);
+}

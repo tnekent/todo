@@ -77,25 +77,38 @@ export class DOMTodoEntryMaker {
   }
 
   createTitleInput() {
-    const labelTitle = document.createElement("label");
     const inpTitle = document.createElement("input");
     const divTitle = document.createElement("div");
 
     this.inpTitle = inpTitle;
-    labelTitle.textContent = "Title: ";
-    divTitle.append(labelTitle, inpTitle);
+    inpTitle.placeholder = "Title";
+    divTitle.classList.add("title-inp");
+    divTitle.append(inpTitle);
     return divTitle;
   }
 
   createDescInput() {
-    const labelDesc = document.createElement("label");
     const inpDesc = document.createElement("input");
     const divDesc = document.createElement("div");
 
     this.inpDesc = inpDesc;
-    labelDesc.textContent = "Description: ";
-    divDesc.append(labelDesc, inpDesc);
+    inpDesc.placeholder = "Description";
+    divDesc.classList.add("desc-inp");
+    divDesc.append(inpDesc);
     return divDesc;
+  }
+
+  styleAddPropWhenNotEmpty(input, el) {
+    const className = "addprop--colorize";
+    input.addEventListener("input", () => {
+      const hasInput = input.value !== "";
+      console.log(input.value);
+      if (hasInput) {
+        el.classList.add(className);
+      } else {
+        el.classList.remove(className);
+      }
+    })
   }
 
   createDueDateInput() {
@@ -106,14 +119,28 @@ export class DOMTodoEntryMaker {
     this.inpDate = inpDate;
     inpDate.type = "date";
     inpDate.min = moment().format('yyyy-MM-DD');
-    labelDate.textContent = "Due Date: ";
+    labelDate.textContent = "Due: ";
     divDate.append(labelDate, inpDate);
+    divDate.classList.add("duedate-inp", "addprop-inps");
+    this.styleAddPropWhenNotEmpty(inpDate, divDate);
     return divDate;
+  }
+
+  createTodoInputs() {
+    const titleInputs = this.createTitleInput();
+    const descInputs = this.createDescInput();
+    const dueDateInputs = this.createDueDateInput();
+    const divInputs = document.createElement("div");
+
+    divInputs.classList.add("todo-inps");
+    divInputs.append(titleInputs, descInputs, dueDateInputs);
+    return divInputs;
   }
 
   createSubmit() {
     const btnSubmit = document.createElement("button");
     btnSubmit.textContent = "Submit";
+    btnSubmit.classList.add("submit-inp");
     btnSubmit.addEventListener("click", (e) => {
       const title = this.inpTitle.value;
       const desc = this.inpDesc.value;
@@ -136,17 +163,17 @@ export class DOMTodoEntryMaker {
     this.inpTitle.value = "";
     this.inpDesc.value = "";
     this.inpDate.value = null;
+    this.inpDate.dispatchEvent(new InputEvent("input"));
   }
 
   display(parent) {
-    const titleInputs = this.createTitleInput();
-    const descInputs = this.createDescInput();
-    const dueDateInputs = this.createDueDateInput();
     const submit = this.createSubmit();
-    const divInputs = document.createElement("div");
+    const divMaker = document.createElement("div");
+    const divTodoInps = this.createTodoInputs();
 
-    divInputs.append(titleInputs, descInputs, dueDateInputs, submit);
-    parent.append(divInputs);
+    divMaker.classList.add("entrymaker");
+    divMaker.append(divTodoInps, submit);
+    parent.append(divMaker);
   }
 }
 

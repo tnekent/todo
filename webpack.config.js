@@ -13,5 +13,17 @@ module.exports = {
     new hwp({
       template: "./src/template.html"
     })
-  ]
+  ],
+  devtool: "eval-source-map",
+  devServer: {
+    watchFiles: ["./src/template.html"]
+  },
+  module: {
+    rules: [
+      {
+        test: /\.css$/,
+        use: ["style-loader", "css-loader"]
+      }
+    ]
+  },
 }
