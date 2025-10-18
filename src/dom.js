@@ -120,7 +120,7 @@ export class DOMTodoEntryMaker {
       const dueDate = this.inpDate.valueAsDate;
       const id = crypto.randomUUID();
 
-      if (!title || !desc) {
+      if (!title) {
         alert("Title and description are required.");
         return;
       }
