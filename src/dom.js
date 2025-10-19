@@ -8,47 +8,72 @@ class DOMTodoEntry {
 
   createTitle() {
     const pTitle = document.createElement("p");
+    pTitle.classList.add("entry-prop-title");
     pTitle.textContent = this.entry.title;
     return pTitle;
   }
 
   createDesc() {
     const pDesc = document.createElement("p");
+    pDesc.classList.add("entry-prop-desc");
     pDesc.textContent = this.entry.desc;
     return pDesc;
   }
 
   createDueDate() {
-    const pDueDate = document.createElement("p");
-    if (this.entry.dueDate) {
-      const formattedDate = this.entry.dueDate.toLocaleString(undefined, {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-
-      pDueDate.textContent = formattedDate;
+    if (!this.entry.dueDate) {
+      return null;
     }
+    const pDueDate = document.createElement("p");
+    const formattedDate = this.entry.dueDate.toLocaleString(undefined, {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
+    pDueDate.textContent = formattedDate;
+    pDueDate.classList.add("entry-prop-date");
     return pDueDate;
+  }
+
+  createTextProperties() {
+    const title = this.createTitle();
+    const desc = this.createDesc();
+    const divTextProps = document.createElement("div");
+
+    divTextProps.classList.add("entry-text-props");
+    divTextProps.append(title, desc);
+    return divTextProps;
+  }
+
+  createProperties() {
+    const dueDate = this.createDueDate();
+    const divTextProps = this.createTextProperties();
+    const divProps = document.createElement("div");
+
+    divProps.classList.add("entry-props");
+    divProps.append(divTextProps);
+    if (dueDate) {
+      divProps.append(dueDate);
+    }
+    return divProps;
   }
 
   createDoneToggle() {
     const chkDone = document.createElement("input");
     chkDone.type = "checkbox";
     chkDone.checked = this.entry.done;
+    chkDone.classList.add("done-toggle");
     return chkDone;
   }
 
-
   display(parent) {
-    const title = this.createTitle();
-    const desc = this.createDesc();
-    const dueDate = this.createDueDate();
     const doneToggle = this.createDoneToggle();
     const divEntry = document.createElement("div");
 
+    divEntry.classList.add("entry");
     divEntry.dataset.uuid = this.entry.id;
-    divEntry.append(doneToggle, title, desc, dueDate);
+    divEntry.append(doneToggle, this.createProperties());
     parent.append(divEntry);
   }
 }
@@ -64,6 +89,7 @@ export class DOMTodoEntryList {
   }
 
   display(parent) {
+    this.divList.classList.add("entries-list");
     parent.append(this.divList);
   }
 }
