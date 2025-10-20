@@ -3,7 +3,7 @@
   --entrymaker-box-shadow: 7px 7px 1px #111;
   --entry-box-rad: 15px;
   --entry-box-shadow: 5px 5px 1px #111;
-  --entry-done-size: 60px;
+  --entry-action-size: 60px;
   --entry-border-size: 5px;
 }
 
@@ -121,26 +121,33 @@ body {
   gap: 5px;
 }
 
-.done-toggle {
-  appearance: none;
+.entry-action {
+  width: var(--entry-action-size);
+  height: var(--entry-action-size);
   border-radius: var(--entry-box-rad);
-  height: var(--entry-done-size);
-  width: var(--entry-done-size);
-  border: var(--entry-border-size) solid #9a9a9a;
   box-shadow: var(--entry-box-shadow);
   cursor: pointer;
-  background-color: white;
+  background-repeat: no-repeat;
+  background-color: var(--entry-action-color);
+  background-position: center;
+  border: none;
 }
 
-.done-toggle:hover {
+.entry-action:hover {
   filter: brightness(0.93);
+}
+
+.done-toggle {
+  --entry-action-color: #9a9a9a;
+  border: var(--entry-border-size) solid var(--entry-action-color);
+  appearance: none;
+  background-color: white;
 }
 
 .done-toggle:checked {
   border: none;
-  background-color: #9a9a9a;
+  background-color: var(--entry-action-color);
   background-image: url(images/check.svg);
-  background-repeat: no-repeat;
   background-size: 100%;
 }
 
@@ -150,4 +157,10 @@ body {
   width: max-content;
   padding: 3px 7px;
   border-radius: 5px;
+}
+
+.entry-delete {
+  --entry-action-color: hsl(0, 100%, 70%);
+  background-image: url(images/trash.svg);
+  background-size: 80%;
 }

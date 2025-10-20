@@ -59,11 +59,27 @@ class DOMTodoEntry {
     return divProps;
   }
 
+  createDeleteButton() {
+    const btnDelete = document.createElement("button");
+
+    btnDelete.classList.add("entry-delete", "entry-action");
+    return btnDelete;
+  }
+
+  createActionButtons() {
+    const btnDelete = this.createDeleteButton();
+    const divActBtns = document.createElement("div");
+
+    divActBtns.classList.add("entry-actions");
+    divActBtns.append(btnDelete);
+    return divActBtns;
+  }
+
   createDoneToggle() {
     const chkDone = document.createElement("input");
     chkDone.type = "checkbox";
     chkDone.checked = this.entry.done;
-    chkDone.classList.add("done-toggle");
+    chkDone.classList.add("done-toggle", "entry-action");
     return chkDone;
   }
 
@@ -73,7 +89,7 @@ class DOMTodoEntry {
 
     divEntry.classList.add("entry");
     divEntry.dataset.uuid = this.entry.id;
-    divEntry.append(doneToggle, this.createProperties());
+    divEntry.append(doneToggle, this.createProperties(), this.createActionButtons());
     parent.append(divEntry);
   }
 }
