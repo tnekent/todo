@@ -64,6 +64,10 @@ class DOMTodoEntry {
   createDeleteButton() {
     const btnDelete = document.createElement("button");
 
+    btnDelete.addEventListener("click", () => {
+      this.domEntry.remove();
+      TodoEntryList.removeEntry(this.id);
+    });
     btnDelete.classList.add("entry-delete", "entry-action");
     return btnDelete;
   }

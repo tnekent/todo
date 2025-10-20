@@ -20,4 +20,7 @@ export const TodoEntryList = {
     this.entries.set(id, entry);
     return entry;
   },
+  removeEntry(id) {
+    this.entries.delete(id);
+  }
 }
