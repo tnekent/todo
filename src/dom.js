@@ -2,8 +2,10 @@ import { TodoEntryList } from "./todo";
 import moment from "moment";
 
 class DOMTodoEntry {
-  constructor(entry) {
+  constructor(entry, id) {
     this.entry = entry;
+    this.id = id;
+    this.domEntry;
   }
 
   createTitle() {
@@ -87,8 +89,9 @@ class DOMTodoEntry {
     const doneToggle = this.createDoneToggle();
     const divEntry = document.createElement("div");
 
+    this.domEntry = divEntry;
     divEntry.classList.add("entry");
-    divEntry.dataset.uuid = this.entry.id;
+    divEntry.dataset.entryId = this.id;
     divEntry.append(doneToggle, this.createProperties(), this.createActionButtons());
     parent.append(divEntry);
   }
@@ -99,8 +102,8 @@ export class DOMTodoEntryList {
     this.divList = document.createElement("div");
   }
 
-  addEntryToDOM(entry) {
-    const domEntry = new DOMTodoEntry(entry);
+  addEntryToDOM(entry, id) {
+    const domEntry = new DOMTodoEntry(entry, id);
     domEntry.display(this.divList);
   }
 
@@ -195,7 +198,7 @@ export class DOMTodoEntryMaker {
       }
 
       const entry = TodoEntryList.addNewEntry(id, title, desc, dueDate);
-      this.domEntryList.addEntryToDOM(entry);
+      this.domEntryList.addEntryToDOM(entry, id);
       this.resetInputs();
     })
     return btnSubmit;
