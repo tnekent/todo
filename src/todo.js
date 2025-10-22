@@ -5,22 +5,36 @@ const PRIORITY = {
 }
 
 class TodoEntry {
-  constructor(title, desc, dueDate) {
+  constructor({ title, desc, dueDate, done = false }) {
     this.title = title;
     this.desc = desc;
     this.dueDate = dueDate;
-    this.done = false;
+    this.done = done;
+  }
+
+  toJSONString() {
+    const obj = Object.create(null);
+    for (const [k, v] of Object.entries(this)) {
+      obj[k] = v;
+    }
+    return JSON.stringify(obj);
+  }
+
+  static fromJSON(entryJSON) {
+    const entryObj = JSON.parse(entryJSON);
+    const { title, desc, dueDate, done } = entryObj;
+    return new this(title, desc, dueDate, done);
   }
 }
 
 export const TodoEntryList = {
   entries: new Map(),
-  addNewEntry(id, ...data) {
-    const entry = new TodoEntry(...data);
+  addNewEntry(id, data) {
+    const entry = new TodoEntry(data);
     this.entries.set(id, entry);
     return entry;
   },
   removeEntry(id) {
     this.entries.delete(id);
-  }
+  },
 }

@@ -1,11 +1,46 @@
 import { TodoEntryList } from "./todo";
 import moment from "moment";
 
+const entryStorage = (function () {
+  const savedIDs = new Set();
+  const refresh = () => {
+    localStorage.setItem("entry-IDs", JSON.stringify(Array.from(savedIDs)));
+  }
+  const storeEntry = (entry, id) => {
+    const entryJSON = entry.toJSONString();
+    const key = "entry-" + id.toString();
+    savedIDs.add(id);
+    localStorage.setItem(key, entryJSON);
+    refresh();
+  };
+  const removeEntry = (id) => {
+    const key = "entry-" + id.toString();
+    savedIDs.delete(id);
+    localStorage.removeItem(key);
+    refresh();
+  };
+  const getSavedEntryMap = () => {
+    const idList = JSON.parse(localStorage.getItem("entry-IDs"));
+    for (const id of idList) {
+      const entryJSON = localStorage.getItem("entry-" + id);
+      const data = JSON.parse(entryJSON);
+      TodoEntryList.addNewEntry(id, data);
+    }
+    return TodoEntryList.entries;
+  };
+  return {
+    storeEntry,
+    removeEntry,
+    getSavedEntryMap
+  }
+})()
+
 class DOMTodoEntry {
   constructor(entry, id) {
     this.entry = entry;
     this.id = id;
     this.domEntry;
+    entryStorage.storeEntry(entry, id);
   }
 
   createTitle() {
@@ -67,6 +102,7 @@ class DOMTodoEntry {
     btnDelete.addEventListener("click", () => {
       this.domEntry.remove();
       TodoEntryList.removeEntry(this.id);
+      entryStorage.removeEntry(this.id);
     });
     btnDelete.classList.add("entry-delete", "entry-action");
     return btnDelete;
@@ -111,7 +147,15 @@ export class DOMTodoEntryList {
     domEntry.display(this.divList);
   }
 
+  showStoredEntries() {
+    const entryMap = entryStorage.getSavedEntryMap();
+    for (const [id, entry] of entryMap) {
+      this.addEntryToDOM(entry, id);
+    }
+  }
+
   display(parent) {
+    this.showStoredEntries();
     this.divList.classList.add("entries-list");
     parent.append(this.divList);
   }
@@ -201,7 +245,7 @@ export class DOMTodoEntryMaker {
         return;
       }
 
-      const entry = TodoEntryList.addNewEntry(id, title, desc, dueDate);
+      const entry = TodoEntryList.addNewEntry(id, { title, desc, dueDate });
       this.domEntryList.addEntryToDOM(entry, id);
       this.resetInputs();
     })
@@ -225,4 +269,3 @@ export class DOMTodoEntryMaker {
     parent.append(divMaker);
   }
 }
-
