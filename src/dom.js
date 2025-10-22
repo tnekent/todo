@@ -61,6 +61,7 @@ class DOMTodoEntry {
     if (!this.entry.dueDate) {
       return null;
     }
+    console.log(this.entry.dueDate);
     const pDueDate = document.createElement("p");
     const formattedDate = this.entry.dueDate.toLocaleString(undefined, {
       year: "numeric",
@@ -237,7 +238,7 @@ export class DOMTodoEntryMaker {
     btnSubmit.addEventListener("click", (e) => {
       const title = this.inpTitle.value;
       const desc = this.inpDesc.value;
-      const dueDate = this.inpDate.valueAsDate;
+      const dueDate = this.inpDate.value;
       const id = crypto.randomUUID();
 
       if (!title) {

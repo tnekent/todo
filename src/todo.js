@@ -8,7 +8,7 @@ class TodoEntry {
   constructor({ title, desc, dueDate, done = false }) {
     this.title = title;
     this.desc = desc;
-    this.dueDate = dueDate;
+    this.dueDate = dueDate ? new Date(dueDate) : null;
     this.done = done;
   }
 
