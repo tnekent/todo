@@ -13,6 +13,12 @@ const entryStorage = (function () {
     localStorage.setItem(key, entryJSON);
     refresh();
   };
+  const changeEntryData = (id, data) => {
+    const newEntry = TodoEntryList.changeEntry(id, data);
+    const entryJSON = newEntry.toJSONString();
+    const key = "entry-" + id.toString();
+    localStorage.setItem(key, entryJSON);
+  };
   const removeEntry = (id) => {
     const key = "entry-" + id.toString();
     savedIDs.delete(id);
@@ -31,6 +37,7 @@ const entryStorage = (function () {
   return {
     storeEntry,
     removeEntry,
+    changeEntryData,
     getSavedEntryMap
   }
 })()
@@ -122,6 +129,9 @@ class DOMTodoEntry {
     const chkDone = document.createElement("input");
     chkDone.type = "checkbox";
     chkDone.checked = this.entry.done;
+    chkDone.addEventListener("change", () => {
+      entryStorage.changeEntryData(this.id, { done: chkDone.checked });
+    })
     chkDone.classList.add("done-toggle", "entry-action");
     return chkDone;
   }

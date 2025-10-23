@@ -37,4 +37,11 @@ export const TodoEntryList = {
   removeEntry(id) {
     this.entries.delete(id);
   },
+  changeEntry(id, data) {
+    const entry = this.entries.get(id)
+    for (const [k, v] of Object.entries(data)) {
+      entry[k] = v;
+    }
+    return entry;
+  }
 }
