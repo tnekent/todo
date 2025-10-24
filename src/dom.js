@@ -51,17 +51,51 @@ class DOMTodoEntry {
   }
 
   createTitle() {
+    const divTitle = document.createElement("div");
     const pTitle = document.createElement("p");
+    const inputTitle = document.createElement("input");
     pTitle.classList.add("entry-prop-title");
     pTitle.textContent = this.entry.title;
-    return pTitle;
+    inputTitle.classList.add("entry-prop-title");
+    inputTitle.placeholder = "Title";
+
+    this.domEntry.addEventListener("todo-edit", () => {
+      divTitle.replaceChild(inputTitle, pTitle)
+      inputTitle.value = this.entry.title;
+    });
+    this.domEntry.addEventListener("todo-edit-confirm", () => {
+      if (!inputTitle.value) {
+        alert("Title is required.");
+        return;
+      }
+      entryStorage.changeEntryData(this.id, { title: inputTitle.value });
+      divTitle.replaceChild(pTitle, inputTitle)
+      pTitle.textContent = inputTitle.value;
+    })
+    divTitle.append(pTitle);
+    return divTitle;
   }
 
   createDesc() {
+    const divDesc = document.createElement("div");
     const pDesc = document.createElement("p");
+    const inputDesc = document.createElement("input");
     pDesc.classList.add("entry-prop-desc");
     pDesc.textContent = this.entry.desc;
-    return pDesc;
+    inputDesc.classList.add("entry-prop-desc");
+    inputDesc.placeholder + "Description";
+
+    this.domEntry.addEventListener("todo-edit", () => {
+      divDesc.replaceChild(inputDesc, pDesc);
+      inputDesc.value = this.entry.desc;
+    })
+    this.domEntry.addEventListener("todo-edit-confirm", () => {
+      entryStorage.changeEntryData(this.id, { desc: inputDesc.value })
+      divDesc.replaceChild(pDesc, inputDesc);
+      pDesc.textContent = inputDesc.value;
+    })
+    divDesc.append(pDesc);
+    return divDesc;
   }
 
   createDueDate() {
@@ -116,12 +150,35 @@ class DOMTodoEntry {
     return btnDelete;
   }
 
+  createEditButton() {
+    const btnEdit = document.createElement("button");
+    let isEditing = false;
+
+    btnEdit.textContent = "edit";
+    btnEdit.addEventListener("click", () => {
+      if (isEditing) {
+        this.domEntry.dispatchEvent(new CustomEvent("todo-edit-confirm"));
+        isEditing = false;
+        btnEdit.textContent = "edit";
+      } else {
+        this.domEntry.dispatchEvent(new CustomEvent("todo-edit"));
+        isEditing = true;
+        btnEdit.textContent = "confirm";
+      }
+    });
+    return btnEdit;
+  }
+
   createActionButtons() {
     const btnDelete = this.createDeleteButton();
+    const btnEdit = this.createEditButton();
     const divActBtns = document.createElement("div");
 
     divActBtns.classList.add("entry-actions");
-    divActBtns.append(btnDelete);
+    this.domEntry.addEventListener("todo-edit", function () {
+      console.log("dispatched")
+    })
+    divActBtns.append(btnDelete, btnEdit);
     return divActBtns;
   }
 
