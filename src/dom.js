@@ -154,17 +154,16 @@ class DOMTodoEntry {
     const btnEdit = document.createElement("button");
     let isEditing = false;
 
-    btnEdit.textContent = "edit";
+    btnEdit.classList.add("entry-action", "entry-edit");
     btnEdit.addEventListener("click", () => {
       if (isEditing) {
         this.domEntry.dispatchEvent(new CustomEvent("todo-edit-confirm"));
         isEditing = false;
-        btnEdit.textContent = "edit";
       } else {
         this.domEntry.dispatchEvent(new CustomEvent("todo-edit"));
         isEditing = true;
-        btnEdit.textContent = "confirm";
       }
+      btnEdit.classList.toggle("entry-edit-confirm");
     });
     return btnEdit;
   }
@@ -178,7 +177,7 @@ class DOMTodoEntry {
     this.domEntry.addEventListener("todo-edit", function () {
       console.log("dispatched")
     })
-    divActBtns.append(btnDelete, btnEdit);
+    divActBtns.append(btnEdit, btnDelete);
     return divActBtns;
   }
 
