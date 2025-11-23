@@ -54,7 +54,7 @@ body {
   margin-bottom: 15px;
 }
 
-.addprop-inps {
+.add-prop {
   border: 5px solid hsl(var(--addprop-hue), 45%, 78%);
   background: hsl(var(--addprop-hue), 75%, 96%);
   width: max-content;
@@ -180,10 +180,9 @@ body {
 
 .entry-prop-date {
   font-weight: bold;
-  background: hsl(272, 85%, 74%);
+  --addprop-hue: 272;
   width: max-content;
   padding: 3px 7px;
-  border-radius: 5px;
 }
 
 .entry-delete {

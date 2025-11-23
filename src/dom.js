@@ -102,7 +102,6 @@ class DOMTodoEntry {
     if (!this.entry.dueDate) {
       return null;
     }
-    console.log(this.entry.dueDate);
     const pDueDate = document.createElement("p");
     const formattedDate = this.entry.dueDate.toLocaleString(undefined, {
       year: "numeric",
@@ -111,7 +110,7 @@ class DOMTodoEntry {
     });
 
     pDueDate.textContent = formattedDate;
-    pDueDate.classList.add("entry-prop-date");
+    pDueDate.classList.add("entry-prop-date", "add-prop");
     return pDueDate;
   }
 
@@ -279,9 +278,8 @@ export class DOMTodoEntryMaker {
     this.inpDate = inpDate;
     inpDate.type = "date";
     inpDate.min = moment().format('yyyy-MM-DD');
-    labelDate.textContent = "Due: ";
-    divDate.append(labelDate, inpDate);
-    divDate.classList.add("duedate-inp", "addprop-inps");
+    labelDate.textContent = "Due: "; divDate.append(labelDate, inpDate);
+    divDate.classList.add("duedate-inp", "add-prop");
     this.styleAddPropWhenNotEmpty(inpDate, divDate);
     return divDate;
   }
