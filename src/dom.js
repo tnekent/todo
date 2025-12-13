@@ -42,6 +42,18 @@ const entryStorage = (function () {
   }
 })()
 
+function styleAddPropWhenNotEmpty(input, el) {
+  const className = "addprop--colorize";
+  input.addEventListener("input", () => {
+    const hasInput = input.value !== "";
+    if (hasInput) {
+      el.classList.add(className);
+    } else {
+      el.classList.remove(className);
+    }
+  })
+}
+
 class DOMTodoEntry {
   constructor(entry, id) {
     this.entry = entry;
@@ -99,19 +111,72 @@ class DOMTodoEntry {
   }
 
   createDueDate() {
-    if (!this.entry.dueDate) {
-      return null;
-    }
-    const pDueDate = document.createElement("p");
-    const formattedDate = this.entry.dueDate.toLocaleString(undefined, {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    const divDueDate = document.createElement("div");
 
-    pDueDate.textContent = formattedDate;
+    const pDueDate = this.createDueDateInfo();
+    const inpDueDate = this.createDueDateInput();
+
+    this.domEntry.addEventListener("todo-edit", () => {
+      if (this.entry.dueDate) {
+        divDueDate.replaceChild(inpDueDate, pDueDate);
+      } else {
+        divDueDate.append(inpDueDate);
+      }
+    })
+    this.domEntry.addEventListener("todo-edit-confirm", () => {
+      const newDate = inpDueDate.getInputValue();
+      entryStorage.changeEntryData(this.id, { dueDate: newDate })
+      if (newDate) {
+        pDueDate.setDueDateInfo();
+        divDueDate.replaceChild(pDueDate, inpDueDate);
+      } else {
+        divDueDate.removeChild(inpDueDate);
+      }
+    })
+
+    if (this.entry.dueDate) {
+      divDueDate.append(pDueDate);
+    }
+
+    return divDueDate;
+  }
+
+  createDueDateInfo() {
+    const pDueDate = document.createElement("p");
+
+    pDueDate.setDueDateInfo = () => {
+      pDueDate.textContent = moment(this.entry.dueDate).format("MMMM D, YYYY");
+    }
+
+
+    if (this.entry.dueDate) {
+      pDueDate.setDueDateInfo();
+    }
     pDueDate.classList.add("entry-prop-date", "add-prop");
     return pDueDate;
+  }
+
+  createDueDateInput() {
+    const labelDate = document.createElement("label");
+    const inpDate = document.createElement("input");
+    const divDate = document.createElement("div");
+
+    this.inpDate = inpDate;
+    inpDate.type = "date";
+    inpDate.min = moment().format('yyyy-MM-DD');
+    labelDate.textContent = "Due: ";
+    divDate.append(labelDate, inpDate);
+    divDate.classList.add("duedate-inp", "add-prop");
+    styleAddPropWhenNotEmpty(inpDate, divDate);
+
+    this.domEntry.addEventListener("todo-edit", () => {
+      if (this.entry.dueDate) {
+        inpDate.value = moment(this.entry.dueDate).format("yyyy-MM-DD");
+      }
+    })
+
+    divDate.getInputValue = () => inpDate.value;
+    return divDate;
   }
 
   createTextProperties() {
@@ -174,7 +239,6 @@ class DOMTodoEntry {
 
     divActBtns.classList.add("entry-actions");
     this.domEntry.addEventListener("todo-edit", function () {
-      console.log("dispatched")
     })
     divActBtns.append(btnEdit, btnDelete);
     return divActBtns;
@@ -257,19 +321,6 @@ export class DOMTodoEntryMaker {
     return divDesc;
   }
 
-  styleAddPropWhenNotEmpty(input, el) {
-    const className = "addprop--colorize";
-    input.addEventListener("input", () => {
-      const hasInput = input.value !== "";
-      console.log(input.value);
-      if (hasInput) {
-        el.classList.add(className);
-      } else {
-        el.classList.remove(className);
-      }
-    })
-  }
-
   createDueDateInput() {
     const labelDate = document.createElement("label");
     const inpDate = document.createElement("input");
@@ -278,9 +329,10 @@ export class DOMTodoEntryMaker {
     this.inpDate = inpDate;
     inpDate.type = "date";
     inpDate.min = moment().format('yyyy-MM-DD');
-    labelDate.textContent = "Due: "; divDate.append(labelDate, inpDate);
+    labelDate.textContent = "Due: ";
+    divDate.append(labelDate, inpDate);
     divDate.classList.add("duedate-inp", "add-prop");
-    this.styleAddPropWhenNotEmpty(inpDate, divDate);
+    styleAddPropWhenNotEmpty(inpDate, divDate);
     return divDate;
   }
 
