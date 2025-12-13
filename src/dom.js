@@ -59,6 +59,11 @@ class DOMTodoEntry {
     this.entry = entry;
     this.id = id;
     this.domEntry;
+    this.editInputs = {
+      title: null,
+      desc: null,
+      dueDate: null
+    }
     entryStorage.storeEntry(entry, id);
   }
 
@@ -70,17 +75,13 @@ class DOMTodoEntry {
     pTitle.textContent = this.entry.title;
     inputTitle.classList.add("entry-prop-title");
     inputTitle.placeholder = "Title";
+    this.editInputs.title = inputTitle;
 
     this.domEntry.addEventListener("todo-edit", () => {
       divTitle.replaceChild(inputTitle, pTitle)
       inputTitle.value = this.entry.title;
     });
-    this.domEntry.addEventListener("todo-edit-confirm", () => {
-      if (!inputTitle.value) {
-        alert("Title is required.");
-        return;
-      }
-      entryStorage.changeEntryData(this.id, { title: inputTitle.value });
+    this.domEntry.addEventListener("update", () => {
       divTitle.replaceChild(pTitle, inputTitle)
       pTitle.textContent = inputTitle.value;
     })
@@ -96,13 +97,13 @@ class DOMTodoEntry {
     pDesc.textContent = this.entry.desc;
     inputDesc.classList.add("entry-prop-desc");
     inputDesc.placeholder + "Description";
+    this.editInputs.desc = inputDesc;
 
     this.domEntry.addEventListener("todo-edit", () => {
       divDesc.replaceChild(inputDesc, pDesc);
       inputDesc.value = this.entry.desc;
     })
-    this.domEntry.addEventListener("todo-edit-confirm", () => {
-      entryStorage.changeEntryData(this.id, { desc: inputDesc.value })
+    this.domEntry.addEventListener("update", () => {
       divDesc.replaceChild(pDesc, inputDesc);
       pDesc.textContent = inputDesc.value;
     })
@@ -123,10 +124,8 @@ class DOMTodoEntry {
         divDueDate.append(inpDueDate);
       }
     })
-    this.domEntry.addEventListener("todo-edit-confirm", () => {
-      const newDate = inpDueDate.getInputValue();
-      entryStorage.changeEntryData(this.id, { dueDate: newDate })
-      if (newDate) {
+    this.domEntry.addEventListener("update", () => {
+      if (this.entry.dueDate) {
         pDueDate.setDueDateInfo();
         divDueDate.replaceChild(pDueDate, inpDueDate);
       } else {
@@ -161,7 +160,7 @@ class DOMTodoEntry {
     const inpDate = document.createElement("input");
     const divDate = document.createElement("div");
 
-    this.inpDate = inpDate;
+    this.editInputs.dueDate = inpDate;
     inpDate.type = "date";
     inpDate.min = moment().format('yyyy-MM-DD');
     labelDate.textContent = "Due: ";
@@ -221,7 +220,16 @@ class DOMTodoEntry {
     btnEdit.classList.add("entry-action", "entry-edit");
     btnEdit.addEventListener("click", () => {
       if (isEditing) {
-        this.domEntry.dispatchEvent(new CustomEvent("todo-edit-confirm"));
+        if (!this.editInputs.title.value) {
+          alert("Title is required.");
+          return;
+        }
+        entryStorage.changeEntryData(this.id, {
+          title: this.editInputs.title.value,
+          desc: this.editInputs.desc.value,
+          dueDate: this.editInputs.dueDate.value,
+        })
+        this.domEntry.dispatchEvent(new CustomEvent("update"));
         isEditing = false;
       } else {
         this.domEntry.dispatchEvent(new CustomEvent("todo-edit"));
