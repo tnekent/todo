@@ -73,8 +73,8 @@ body {
   cursor: pointer;
 }
 
-.addprop--colorize,
-.addprop--colorize * {
+.add-prop--set,
+.add-prop--set * {
   background: hsl(var(--addprop-hue), 45%, 78%);
   font-weight: bold;
   box-shadow: none;

@@ -43,7 +43,7 @@ const entryStorage = (function () {
 })()
 
 function styleAddPropWhenNotEmpty(input, el) {
-  const className = "addprop--colorize";
+  const className = "add-prop--set";
   input.addEventListener("input", () => {
     const hasInput = input.value !== "";
     if (hasInput) {
@@ -151,7 +151,7 @@ class DOMTodoEntry {
     if (this.entry.dueDate) {
       pDueDate.setDueDateInfo();
     }
-    pDueDate.classList.add("entry-prop-date", "add-prop");
+    pDueDate.classList.add("entry-prop-date", "add-prop", "add-prop--set");
     return pDueDate;
   }
 
