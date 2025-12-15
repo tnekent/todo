@@ -3,8 +3,9 @@
   --entrymaker-box-shadow: 7px 7px 1px #111;
   --entry-box-rad: 15px;
   --entry-box-shadow: 5px 5px 1px #111;
-  --entry-action-size: 60px;
+  --entry-minheight: 60px;
   --entry-border-size: 5px;
+  /* --entry-props-padding: calc(var(--entry-minheight)/2 - var(--entry-border-size) - 18px); */
 }
 
 body {
@@ -105,7 +106,7 @@ body {
   display: flex;
   width: 80%;
   gap: 20px;
-  min-height: 60px;
+  min-height: var(--entry-minheight);
 }
 
 .entry-props {
@@ -113,25 +114,17 @@ body {
   border-radius: var(--entry-box-rad);
   border: var(--entry-border-size) solid hsl(32, 78%, 63%);
   overflow: hidden;
-  padding: 15px 15px;
+  padding: 8px 15px;
   box-shadow: var(--entry-box-shadow);
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: 5px;
 }
 
 .entry-text-props {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-}
-
-.entry-text-props>div * {
-  display: flex;
-  align-items: center;
-  min-height: calc(1em + 10px);
-  border-bottom: 2px solid transparent;
+  gap: 6px;
 }
 
 .entry-text-props input {
@@ -144,8 +137,8 @@ body {
 }
 
 .entry-action {
-  width: var(--entry-action-size);
-  height: var(--entry-action-size);
+  width: var(--entry-minheight);
+  height: var(--entry-minheight);
   border-radius: var(--entry-box-rad);
   box-shadow: var(--entry-box-shadow);
   cursor: pointer;
@@ -177,6 +170,8 @@ body {
   background-image: url(images/check.svg);
   background-size: 100%;
 }
+
+.entry-prop-desc {}
 
 .entry-prop-date {
   font-weight: bold;

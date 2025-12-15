@@ -42,11 +42,10 @@ const entryStorage = (function () {
   }
 })()
 
-function styleAddPropWhenNotEmpty(input, el) {
+function toggleAddPropFill(el, input) {
   const className = "add-prop--set";
   input.addEventListener("input", () => {
-    const hasInput = input.value !== "";
-    if (hasInput) {
+    if (input.value) {
       el.classList.add(className);
     } else {
       el.classList.remove(className);
@@ -54,151 +53,200 @@ function styleAddPropWhenNotEmpty(input, el) {
   })
 }
 
+class DOMTodoEntryBodyInfo {
+  constructor() {
+    this.updateFuns = [];
+  }
+
+  toggleElement(element, parent) {
+    if (element.textContent && !element.parentNode) {
+      parent.append(element);
+    } else if (!element.textContent) {
+      element.remove();
+    }
+  }
+
+  updateInfo(data) {
+    this.updateFuns.forEach(f => f(data));
+  }
+
+  attachTitle(parent) {
+    const pTitle = document.createElement("p");
+    pTitle.classList.add("entry-prop-title");
+    this.updateFuns.push(({ title }) => { pTitle.textContent = title });
+
+    parent.append(pTitle)
+  }
+
+  attachDesc(parent) {
+    const pDesc = document.createElement("p");
+    pDesc.classList.add("entry-prop-desc");
+
+    this.updateFuns.push(({ desc }) => {
+      pDesc.textContent = desc;
+      this.toggleElement(pDesc, parent);
+    });
+  }
+
+  attachTextProps(parent) {
+    const container = document.createElement("div");
+
+    container.classList.add("entry-text-props");
+
+    this.attachTitle(container);
+    this.attachDesc(container);
+    parent.append(container);
+  }
+
+  attachDueDate(parent) {
+    const pDueDate = document.createElement("p");
+
+    this.updateFuns.push(({ dueDate }) => {
+      pDueDate.textContent = dueDate && moment(dueDate).format("MMMM D, YYYY");
+      this.toggleElement(pDueDate, parent);
+    });
+    pDueDate.classList.add("entry-prop-date", "add-prop", "add-prop--set");
+
+    parent.append(pDueDate);
+  }
+
+  generate() {
+    const container = document.createElement("div");
+    container.classList.add("entry-props");
+
+    this.attachTextProps(container);
+    this.attachDueDate(container);
+
+    return container;
+  }
+}
+
+class DOMTodoEntryBodyEdit {
+  constructor() {
+    this.updateFuns = [];
+    this.inputTitle = null;
+    this.inputDesc = null;
+    this.inputDueDate = null;
+  }
+
+  updateInfo(data) {
+    this.updateFuns.forEach(f => f(data));
+  }
+
+  areInputsValid() {
+    return this.inputTitle.value.trim() !== "";
+  }
+
+  confirmInputs(id) {
+    const newEntryData = {
+      title: this.inputTitle.value.trim(),
+      desc: this.inputDesc.value.trim(),
+      dueDate: this.inputDueDate.value && moment(this.inputDueDate.value)
+    };
+    entryStorage.changeEntryData(id, newEntryData);
+  }
+
+  attachTitle(parent) {
+    const inputTitle = document.createElement("input");
+    this.inputTitle = inputTitle;
+
+    inputTitle.classList.add("entry-prop-title");
+    inputTitle.placeholder = "Title";
+    this.updateFuns.push(({ title }) => inputTitle.value = title);
+
+    parent.append(inputTitle);
+  }
+
+  attachDesc(parent) {
+    const inputDesc = document.createElement("input");
+    this.inputDesc = inputDesc;
+
+    inputDesc.classList.add("entry-prop-desc");
+    inputDesc.placeholder + "Description";
+    this.updateFuns.push(({ desc }) => inputDesc.value = desc);
+
+    parent.append(inputDesc);
+  }
+
+  attachTextInputs(parent) {
+    const container = document.createElement("div");
+    container.classList.add("entry-text-props");
+
+    this.attachTitle(container);
+    this.attachDesc(container);
+
+    parent.append(container);
+  }
+
+  attachDueDateInput(parent) {
+    const container = document.createElement("div");
+    const labelDate = document.createElement("label");
+    const inputDueDate = document.createElement("input");
+    this.inputDueDate = inputDueDate;
+
+    inputDueDate.type = "date";
+    inputDueDate.min = moment().format('yyyy-MM-DD');
+    labelDate.textContent = "Due: ";
+    container.append(labelDate, inputDueDate);
+    container.classList.add("duedate-inp", "add-prop");
+    this.updateFuns.push(({ dueDate }) => {
+      inputDueDate.value = moment(dueDate).format("yyyy-MM-DD");
+
+      // For styling with toggleAddPropFill
+      inputDueDate.dispatchEvent(new InputEvent("input"));
+    });
+    toggleAddPropFill(container, inputDueDate);
+
+    parent.append(container);
+  }
+
+  generate() {
+    const container = document.createElement("div");
+    container.classList.add("entry-props");
+
+    this.attachTextInputs(container);
+    this.attachDueDateInput(container);
+
+    return container;
+  }
+}
+
 class DOMTodoEntry {
   constructor(entry, id) {
     this.entry = entry;
     this.id = id;
     this.domEntry;
-    this.editInputs = {
-      title: null,
-      desc: null,
-      dueDate: null
-    }
+    this.validEdit = false;
     entryStorage.storeEntry(entry, id);
   }
 
-  createTitle() {
-    const divTitle = document.createElement("div");
-    const pTitle = document.createElement("p");
-    const inputTitle = document.createElement("input");
-    pTitle.classList.add("entry-prop-title");
-    pTitle.textContent = this.entry.title;
-    inputTitle.classList.add("entry-prop-title");
-    inputTitle.placeholder = "Title";
-    this.editInputs.title = inputTitle;
+  createBody() {
+    const bodyInfo = new DOMTodoEntryBodyInfo(this.entry, this.id);
+    const bodyEdit = new DOMTodoEntryBodyEdit();
+    const bodyInfoNode = bodyInfo.generate();
+    const bodyEditNode = bodyEdit.generate();
 
-    this.domEntry.addEventListener("todo-edit", () => {
-      divTitle.replaceChild(inputTitle, pTitle)
-      inputTitle.value = this.entry.title;
+    bodyInfo.updateInfo(this.entry);
+
+    this.domEntry.addEventListener("edit-start", () => {
+      this.domEntry.replaceChild(bodyEditNode, bodyInfoNode);
+      bodyEdit.updateInfo(this.entry);
     });
-    this.domEntry.addEventListener("update", () => {
-      divTitle.replaceChild(pTitle, inputTitle)
-      pTitle.textContent = inputTitle.value;
-    })
-    divTitle.append(pTitle);
-    return divTitle;
-  }
-
-  createDesc() {
-    const divDesc = document.createElement("div");
-    const pDesc = document.createElement("p");
-    const inputDesc = document.createElement("input");
-    pDesc.classList.add("entry-prop-desc");
-    pDesc.textContent = this.entry.desc;
-    inputDesc.classList.add("entry-prop-desc");
-    inputDesc.placeholder + "Description";
-    this.editInputs.desc = inputDesc;
-
-    this.domEntry.addEventListener("todo-edit", () => {
-      divDesc.replaceChild(inputDesc, pDesc);
-      inputDesc.value = this.entry.desc;
-    })
-    this.domEntry.addEventListener("update", () => {
-      divDesc.replaceChild(pDesc, inputDesc);
-      pDesc.textContent = inputDesc.value;
-    })
-    divDesc.append(pDesc);
-    return divDesc;
-  }
-
-  createDueDate() {
-    const divDueDate = document.createElement("div");
-
-    const pDueDate = this.createDueDateInfo();
-    const inpDueDate = this.createDueDateInput();
-
-    this.domEntry.addEventListener("todo-edit", () => {
-      if (this.entry.dueDate) {
-        divDueDate.replaceChild(inpDueDate, pDueDate);
+    this.domEntry.addEventListener("edit-confirm", () => {
+      if (bodyEdit.areInputsValid()) {
+        this.validEdit = true;
+        bodyEdit.confirmInputs(this.id);
+        this.domEntry.replaceChild(bodyInfoNode, bodyEditNode);
+        bodyInfo.updateInfo(this.entry);
+        this.domEntry.dispatchEvent(new CustomEvent("edit-synced"));
       } else {
-        divDueDate.append(inpDueDate);
+        this.validEdit = false;
+        alert("Title is required.");
+        return;
       }
-    })
-    this.domEntry.addEventListener("update", () => {
-      if (this.entry.dueDate) {
-        pDueDate.setDueDateInfo();
-        divDueDate.replaceChild(pDueDate, inpDueDate);
-      } else {
-        divDueDate.removeChild(inpDueDate);
-      }
-    })
+    });
 
-    if (this.entry.dueDate) {
-      divDueDate.append(pDueDate);
-    }
-
-    return divDueDate;
-  }
-
-  createDueDateInfo() {
-    const pDueDate = document.createElement("p");
-
-    pDueDate.setDueDateInfo = () => {
-      pDueDate.textContent = moment(this.entry.dueDate).format("MMMM D, YYYY");
-    }
-
-
-    if (this.entry.dueDate) {
-      pDueDate.setDueDateInfo();
-    }
-    pDueDate.classList.add("entry-prop-date", "add-prop", "add-prop--set");
-    return pDueDate;
-  }
-
-  createDueDateInput() {
-    const labelDate = document.createElement("label");
-    const inpDate = document.createElement("input");
-    const divDate = document.createElement("div");
-
-    this.editInputs.dueDate = inpDate;
-    inpDate.type = "date";
-    inpDate.min = moment().format('yyyy-MM-DD');
-    labelDate.textContent = "Due: ";
-    divDate.append(labelDate, inpDate);
-    divDate.classList.add("duedate-inp", "add-prop");
-    styleAddPropWhenNotEmpty(inpDate, divDate);
-
-    this.domEntry.addEventListener("todo-edit", () => {
-      if (this.entry.dueDate) {
-        inpDate.value = moment(this.entry.dueDate).format("yyyy-MM-DD");
-      }
-    })
-
-    divDate.getInputValue = () => inpDate.value;
-    return divDate;
-  }
-
-  createTextProperties() {
-    const title = this.createTitle();
-    const desc = this.createDesc();
-    const divTextProps = document.createElement("div");
-
-    divTextProps.classList.add("entry-text-props");
-    divTextProps.append(title, desc);
-    return divTextProps;
-  }
-
-  createProperties() {
-    const dueDate = this.createDueDate();
-    const divTextProps = this.createTextProperties();
-    const divProps = document.createElement("div");
-
-    divProps.classList.add("entry-props");
-    divProps.append(divTextProps);
-    if (dueDate) {
-      divProps.append(dueDate);
-    }
-    return divProps;
+    return bodyInfoNode;
   }
 
   createDeleteButton() {
@@ -220,22 +268,14 @@ class DOMTodoEntry {
     btnEdit.classList.add("entry-action", "entry-edit");
     btnEdit.addEventListener("click", () => {
       if (isEditing) {
-        if (!this.editInputs.title.value) {
-          alert("Title is required.");
-          return;
-        }
-        entryStorage.changeEntryData(this.id, {
-          title: this.editInputs.title.value,
-          desc: this.editInputs.desc.value,
-          dueDate: this.editInputs.dueDate.value,
-        })
-        this.domEntry.dispatchEvent(new CustomEvent("update"));
-        isEditing = false;
+        this.domEntry.dispatchEvent(new CustomEvent("edit-confirm"));
       } else {
-        this.domEntry.dispatchEvent(new CustomEvent("todo-edit"));
-        isEditing = true;
+        this.domEntry.dispatchEvent(new CustomEvent("edit-start"));
       }
-      btnEdit.classList.toggle("entry-edit-confirm");
+      if (!isEditing || this.validEdit) {
+        btnEdit.classList.toggle("entry-edit-confirm");
+        isEditing = !isEditing;
+      }
     });
     return btnEdit;
   }
@@ -246,8 +286,6 @@ class DOMTodoEntry {
     const divActBtns = document.createElement("div");
 
     divActBtns.classList.add("entry-actions");
-    this.domEntry.addEventListener("todo-edit", function () {
-    })
     divActBtns.append(btnEdit, btnDelete);
     return divActBtns;
   }
@@ -264,13 +302,12 @@ class DOMTodoEntry {
   }
 
   display(parent) {
-    const doneToggle = this.createDoneToggle();
     const divEntry = document.createElement("div");
 
     this.domEntry = divEntry;
     divEntry.classList.add("entry");
     divEntry.dataset.entryId = this.id;
-    divEntry.append(doneToggle, this.createProperties(), this.createActionButtons());
+    divEntry.append(this.createDoneToggle(), this.createBody(), this.createActionButtons());
     parent.append(divEntry);
   }
 }
@@ -340,7 +377,8 @@ export class DOMTodoEntryMaker {
     labelDate.textContent = "Due: ";
     divDate.append(labelDate, inpDate);
     divDate.classList.add("duedate-inp", "add-prop");
-    styleAddPropWhenNotEmpty(inpDate, divDate);
+    toggleAddPropFill(divDate, inpDate);
+
     return divDate;
   }
 
