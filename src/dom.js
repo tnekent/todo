@@ -181,7 +181,8 @@ class DOMTodoEntryBodyInfo {
 }
 
 class DOMTodoEntryBodyEdit {
-  constructor() {
+  constructor(project) {
+    this.project = project;
     this.updateFuns = [];
     this.inputTitle = null;
     this.inputDesc = null;
@@ -202,7 +203,7 @@ class DOMTodoEntryBodyEdit {
       desc: this.inputDesc.value.trim(),
       dueDate: this.inputDueDate.value && moment(this.inputDueDate.value)
     };
-    projectStorage.changeEntryData(id, newEntryData);
+    projectStorage.updateEntryInProject(this.project.name, id, newEntryData);
   }
 
   attachTitle(parent) {
@@ -281,7 +282,7 @@ class DOMTodoEntry {
 
   createBody() {
     const bodyInfo = new DOMTodoEntryBodyInfo(this.entry, this.id);
-    const bodyEdit = new DOMTodoEntryBodyEdit();
+    const bodyEdit = new DOMTodoEntryBodyEdit(this.project);
     const bodyInfoNode = bodyInfo.generate();
     const bodyEditNode = bodyEdit.generate();
 
@@ -353,7 +354,7 @@ class DOMTodoEntry {
     chkDone.type = "checkbox";
     chkDone.checked = this.entry.done;
     chkDone.addEventListener("change", () => {
-      projectStorage.changeEntryData(this.id, { done: chkDone.checked });
+      projectStorage.updateEntryInProject(this.project.name, this.id, { done: chkDone.checked });
     })
     chkDone.classList.add("done-toggle", "entry-action");
     return chkDone;

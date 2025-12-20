@@ -44,11 +44,11 @@ export class TodoProject {
   }
 
   changeEntry(id, data) {
-    const entry = this.entries.get(id)
+    const entry = this.entries.get(id);
     for (const [k, v] of Object.entries(data)) {
-      data[k] = v;
+      entry[k] = v;
     }
-    return data;
+    return entry;
   }
 
   getAllEntryIDs() {
