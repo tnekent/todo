@@ -5,11 +5,12 @@ const PRIORITY = {
 }
 
 export class TodoEntry {
-  constructor({ title, desc, dueDate, done = false }) {
+  constructor({ title, desc, dueDate, done = false, createDate }) {
     this.title = title;
     this.desc = desc;
     this.dueDate = dueDate ? new Date(dueDate) : null;
     this.done = done;
+    this.createDate = createDate || Date.now();
   }
 
   toJSONString() {

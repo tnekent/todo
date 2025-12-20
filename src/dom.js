@@ -383,6 +383,7 @@ export class DOMTodoEntryList {
 
   showStoredProjects() {
     const projects = projectStorage.getProjects();
+    const allEntries = [];
     if (!projects) {
       // TODO
     }
@@ -390,9 +391,13 @@ export class DOMTodoEntryList {
     for (const project of projects) {
       const entries = project.entries;
       for (const [id, entry] of entries.entries()) {
-        this.addEntryToList(entry, id, project);
+        allEntries.push({ entry, id, project });
       }
     }
+
+    allEntries
+      .sort(({ entry: entryA }, { entry: entryB }) => { return entryA.createDate - entryB.createDate; })
+      .forEach(({ entry, id, project }) => this.addEntryToList(entry, id, project));
   }
 
   display(parent) {
