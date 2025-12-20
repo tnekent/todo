@@ -459,6 +459,11 @@ class DOMProjectSelector {
       optContainer.style.setProperty("--project-color", p.color);
       optContainer.classList.add("_option", "_option-select", "__hori-padding");
 
+      optContainer.addEventListener("click", () => {
+        this.selectedProject = p;
+        document.dispatchEvent(new CustomEvent("selected-project-changed"));
+      })
+
       optContainer.append(optName);
       container.append(optContainer);
     })
@@ -480,11 +485,17 @@ class DOMProjectSelector {
     const pSelectedProject = document.createElement("p");
 
     pSelectedProject.textContent = this.selectedProject.name;
-    pSelectedProject.style.setProperty("--project-color", this.selectedProject.color)
     pSelectedProject.classList.add("_selected-project-name", "__hori-padding");
     pSelectedProject.addEventListener("click", () => {
       this.rootNode.dispatchEvent(new CustomEvent("selector-clicked"));
       pSelectedProject.classList.toggle("__expanded");
+    })
+
+    pSelectedProject.style.setProperty("--project-color", this.selectedProject.color)
+    document.addEventListener("selected-project-changed", () => {
+      pSelectedProject.textContent = this.selectedProject.name;
+      pSelectedProject.style.setProperty("--project-color", this.selectedProject.color)
+      pSelectedProject.dispatchEvent(new MouseEvent("click"));
     })
 
     this.attachProjectOptions(parent);
@@ -601,10 +612,14 @@ export class DOMTodoEntryMaker {
     const submit = this.createSubmit();
     const divMaker = document.createElement("div");
     const divTodoInps = this.createTodoInputs();
-    const color = this.projectSelector.selectedProject.color;
 
     divMaker.classList.add("entrymaker");
-    divMaker.style.setProperty("--project-color", color);
+    divMaker.style.setProperty("--project-color", this.projectSelector.selectedProject.color);
+
+    document.addEventListener("selected-project-changed", () => {
+      divMaker.style.setProperty("--project-color", this.projectSelector.selectedProject.color);
+    })
+
     this.projectSelector.display(divMaker);
     divMaker.append(divTodoInps, submit);
     parent.append(divMaker);
