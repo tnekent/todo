@@ -4,7 +4,7 @@ const PRIORITY = {
   HIGH: 3
 }
 
-class TodoEntry {
+export class TodoEntry {
   constructor({ title, desc, dueDate, done = false }) {
     this.title = title;
     this.desc = desc;
@@ -21,27 +21,36 @@ class TodoEntry {
   }
 
   static fromJSON(entryJSON) {
-    const entryObj = JSON.parse(entryJSON);
-    const { title, desc, dueDate, done } = entryObj;
-    return new this(title, desc, dueDate, done);
+    const entryData = JSON.parse(entryJSON);
+    return new this(entryData);
   }
 }
 
-export const TodoEntryList = {
-  entries: new Map(),
-  addNewEntry(id, data) {
-    const entry = new TodoEntry(data);
+export class TodoProject {
+  constructor(name, color) {
+    this.name = name;
+    this.color = color;
+    this.entries = new Map();
+  }
+
+  addNewEntry(id, entry) {
     this.entries.set(id, entry);
     return entry;
-  },
+  }
+
   removeEntry(id) {
     this.entries.delete(id);
-  },
+  }
+
   changeEntry(id, data) {
     const entry = this.entries.get(id)
     for (const [k, v] of Object.entries(data)) {
-      entry[k] = v;
+      data[k] = v;
     }
-    return entry;
+    return data;
+  }
+
+  getAllEntryIDs() {
+    return Array.from(this.entries.keys());
   }
 }

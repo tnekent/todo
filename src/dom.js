@@ -1,44 +1,103 @@
-import { TodoEntryList } from "./todo";
+import { TodoProject, TodoEntry } from "./todo";
 import moment from "moment";
 
-const entryStorage = (function () {
-  const savedIDs = new Set();
-  const refresh = () => {
-    localStorage.setItem("entry-IDs", JSON.stringify(Array.from(savedIDs)));
-  }
-  const storeEntry = (entry, id) => {
-    const entryJSON = entry.toJSONString();
-    const key = "entry-" + id.toString();
-    savedIDs.add(id);
-    localStorage.setItem(key, entryJSON);
-    refresh();
-  };
-  const changeEntryData = (id, data) => {
-    const newEntry = TodoEntryList.changeEntry(id, data);
-    const entryJSON = newEntry.toJSONString();
-    const key = "entry-" + id.toString();
-    localStorage.setItem(key, entryJSON);
-  };
-  const removeEntry = (id) => {
-    const key = "entry-" + id.toString();
-    savedIDs.delete(id);
-    localStorage.removeItem(key);
-    refresh();
-  };
-  const getSavedEntryMap = () => {
-    const idList = JSON.parse(localStorage.getItem("entry-IDs"));
-    for (const id of idList) {
-      const entryJSON = localStorage.getItem("entry-" + id);
-      const data = JSON.parse(entryJSON);
-      TodoEntryList.addNewEntry(id, data);
+const projectStorage = (function () {
+  const projects = new Map();
+
+  function syncProjectMetadata() {
+    const metadata = [];
+    for (const project of projects.values()) {
+      metadata.push({ name: project.name, color: project.color });
     }
-    return TodoEntryList.entries;
-  };
+    localStorage.setItem("projects", JSON.stringify(metadata));
+  }
+
+  function syncProjectEntries(project) {
+    const projectKey = "project-" + project.name;
+    const ids = project.getAllEntryIDs();
+    localStorage.setItem(projectKey, JSON.stringify(ids));
+  }
+
+  function syncEntry(id, entry) {
+    const entryKey = "entry-" + id;
+    const entryJSON = entry.toJSONString();
+    localStorage.setItem(entryKey, entryJSON);
+  }
+
+  function createNewProject(projectName, projectColor) {
+    if (projects.has(projectName)) {
+      return false;
+    }
+
+    const project = new TodoProject(projectName, projectColor);
+    projects.set(projectName, project);
+    syncProjectEntries(project);
+    syncProjectMetadata();
+
+    return true;
+  }
+
+  function storeEntryToProject(projectName, id, entry) {
+    const project = projects.get(projectName)
+
+    project.addNewEntry(id, entry);
+    syncProjectEntries(project)
+    syncEntry(id, entry);
+  }
+
+  function updateEntryInProject(projectName, id, data) {
+    const project = projects.get(projectName)
+
+    const newEntry = project.changeEntry(id, data);
+    syncEntry(id, newEntry);
+  }
+
+  function removeEntryFromProject(projectName, id) {
+    const project = projects.get(projectName)
+    const entryKey = "entry-" + id;
+
+    project.removeEntry(id);
+    localStorage.removeItem(entryKey);
+    syncProjectEntries(project);
+  }
+
+  function loadSavedProjects() {
+    const projectMeta = JSON.parse(localStorage.getItem("projects"));
+    if (!projectMeta) {
+      return;
+    }
+
+    for (const pm of projectMeta) {
+      const project = new TodoProject(pm.name, pm.color);
+      const projectKey = "project-" + pm.name;
+      const projectEntryIDs = JSON.parse(localStorage.getItem(projectKey));
+      for (const id of projectEntryIDs) {
+        const entryKey = "entry-" + id;
+        const entry = TodoEntry.fromJSON(localStorage.getItem(entryKey));
+        project.addNewEntry(id, entry);
+      }
+      projects.set(pm.name, project);
+    }
+  }
+
+  function getProjects() {
+    if (projects.size === 0) {
+      createNewProject("General", "orange");
+      // TEST
+      createNewProject("Test1", "blue");
+      createNewProject("Test2", "green");
+    }
+    return Array.from(projects.values());
+  }
+
+  loadSavedProjects();
+
   return {
-    storeEntry,
-    removeEntry,
-    changeEntryData,
-    getSavedEntryMap
+    createNewProject,
+    storeEntryToProject,
+    updateEntryInProject,
+    removeEntryFromProject,
+    getProjects
   }
 })()
 
@@ -143,7 +202,7 @@ class DOMTodoEntryBodyEdit {
       desc: this.inputDesc.value.trim(),
       dueDate: this.inputDueDate.value && moment(this.inputDueDate.value)
     };
-    entryStorage.changeEntryData(id, newEntryData);
+    projectStorage.changeEntryData(id, newEntryData);
   }
 
   attachTitle(parent) {
@@ -212,12 +271,12 @@ class DOMTodoEntryBodyEdit {
 }
 
 class DOMTodoEntry {
-  constructor(entry, id) {
+  constructor(entry, id, project) {
     this.entry = entry;
     this.id = id;
+    this.project = project;
     this.domEntry;
     this.validEdit = false;
-    entryStorage.storeEntry(entry, id);
   }
 
   createBody() {
@@ -254,8 +313,7 @@ class DOMTodoEntry {
 
     btnDelete.addEventListener("click", () => {
       this.domEntry.remove();
-      TodoEntryList.removeEntry(this.id);
-      entryStorage.removeEntry(this.id);
+      projectStorage.removeEntryFromProject(this.project.name, this.id);
     });
     btnDelete.classList.add("entry-delete", "entry-action");
     return btnDelete;
@@ -295,7 +353,7 @@ class DOMTodoEntry {
     chkDone.type = "checkbox";
     chkDone.checked = this.entry.done;
     chkDone.addEventListener("change", () => {
-      entryStorage.changeEntryData(this.id, { done: chkDone.checked });
+      projectStorage.changeEntryData(this.id, { done: chkDone.checked });
     })
     chkDone.classList.add("done-toggle", "entry-action");
     return chkDone;
@@ -303,6 +361,7 @@ class DOMTodoEntry {
 
   display(parent) {
     const divEntry = document.createElement("div");
+    divEntry.style.setProperty("--project-color", this.project.color);
 
     this.domEntry = divEntry;
     divEntry.classList.add("entry");
@@ -314,25 +373,137 @@ class DOMTodoEntry {
 
 export class DOMTodoEntryList {
   constructor() {
-    this.divList = document.createElement("div");
+    this.container = document.createElement("div");
   }
 
-  addEntryToDOM(entry, id) {
-    const domEntry = new DOMTodoEntry(entry, id);
-    domEntry.display(this.divList);
+  addEntryToList(entry, id, project) {
+    const domEntry = new DOMTodoEntry(entry, id, project);
+    domEntry.display(this.container);
   }
 
-  showStoredEntries() {
-    const entryMap = entryStorage.getSavedEntryMap();
-    for (const [id, entry] of entryMap) {
-      this.addEntryToDOM(entry, id);
+  showStoredProjects() {
+    const projects = projectStorage.getProjects();
+    if (!projects) {
+      // TODO
+    }
+
+    for (const project of projects) {
+      const entries = project.entries;
+      for (const [id, entry] of entries.entries()) {
+        this.addEntryToList(entry, id, project);
+      }
     }
   }
 
   display(parent) {
-    this.showStoredEntries();
-    this.divList.classList.add("entries-list");
-    parent.append(this.divList);
+    this.showStoredProjects();
+    this.container.classList.add("project");
+    parent.append(this.container);
+  }
+}
+
+class DOMProjectSelector {
+  constructor() {
+    this.projects = null;
+    this.selectedProject = null;
+    this.rootNode = null;
+
+    this.updateSelectableProjects();
+  }
+
+  updateSelectableProjects() {
+    this.projects = projectStorage.getProjects();
+    this.selectedProject = this.projects[0];
+  }
+
+  attachCreateProjectInput(parent) {
+    const container = document.createElement("div");
+    const inputProjectName = document.createElement("input");
+    const btnProjectAdd = document.createElement("button");
+
+    container.classList.add("_option", "_option-add", "__hori-padding");
+
+    inputProjectName.placeholder = "Create a new project";
+    inputProjectName.classList.add("_option-add-input");
+
+    btnProjectAdd.classList.add("_option-add-button");
+    btnProjectAdd.addEventListener("click", () => {
+      const projectName = inputProjectName.value;
+      if (!projectName) {
+        alert("You need a project name");
+        return;
+      }
+
+      const projectCreated = projectStorage.createNewProject(projectName, "red");
+      if (!projectCreated) {
+        alert("Another project already uses this name");
+        return;
+      }
+    })
+
+    container.append(inputProjectName, btnProjectAdd);
+    parent.append(container);
+  }
+
+  attachProjectOptions(parent) {
+    const container = document.createElement("div");
+    let expanded = false;
+
+    container.classList.add("_option-list");
+
+    this.projects.forEach(p => {
+      const optContainer = document.createElement("div");
+      const optName = document.createElement("p");
+
+      optName.textContent = p.name;
+      optContainer.style.setProperty("--project-color", p.color);
+      optContainer.classList.add("_option", "_option-select", "__hori-padding");
+
+      optContainer.append(optName);
+      container.append(optContainer);
+    })
+
+    this.rootNode.addEventListener("selector-clicked", () => {
+      if (expanded) {
+        expanded = false;
+        parent.removeChild(container);
+      } else {
+        expanded = true;
+        parent.append(container);
+      }
+    })
+
+    this.attachCreateProjectInput(container);
+  }
+
+  attachProjectDisplay(parent) {
+    const pSelectedProject = document.createElement("p");
+
+    pSelectedProject.textContent = this.selectedProject.name;
+    pSelectedProject.style.setProperty("--project-color", this.selectedProject.color)
+    pSelectedProject.classList.add("_selected-project-name", "__hori-padding");
+    pSelectedProject.addEventListener("click", () => {
+      this.rootNode.dispatchEvent(new CustomEvent("selector-clicked"));
+      pSelectedProject.classList.toggle("__expanded");
+    })
+
+    this.attachProjectOptions(parent);
+    parent.append(pSelectedProject);
+  }
+
+  display(parent) {
+    const container = document.createElement("div");
+
+    container.classList.add("project-selector");
+
+    this.rootNode = container;
+    this.rootNode.addEventListener("selector-clicked", () => {
+      container.classList.toggle("__expanded")
+    });
+
+    this.attachProjectDisplay(container);
+
+    parent.append(container);
   }
 }
 
@@ -342,6 +513,7 @@ export class DOMTodoEntryMaker {
     this.inpDesc;
     this.inpDate;
     this.domEntryList = domEntryList;
+    this.projectSelector = new DOMProjectSelector();
   }
 
   createTitleInput() {
@@ -404,12 +576,15 @@ export class DOMTodoEntryMaker {
       const id = crypto.randomUUID();
 
       if (!title) {
-        alert("Title and description are required.");
+        alert("Title is required.");
         return;
       }
 
-      const entry = TodoEntryList.addNewEntry(id, { title, desc, dueDate });
-      this.domEntryList.addEntryToDOM(entry, id);
+      const entry = new TodoEntry({ title, desc, dueDate });
+      const project = this.projectSelector.selectedProject;
+
+      projectStorage.storeEntryToProject(project.name, id, entry);
+      this.domEntryList.addEntryToList(entry, id, project);
       this.resetInputs();
     })
     return btnSubmit;
@@ -426,8 +601,11 @@ export class DOMTodoEntryMaker {
     const submit = this.createSubmit();
     const divMaker = document.createElement("div");
     const divTodoInps = this.createTodoInputs();
+    const color = this.projectSelector.selectedProject.color;
 
     divMaker.classList.add("entrymaker");
+    divMaker.style.setProperty("--project-color", color);
+    this.projectSelector.display(divMaker);
     divMaker.append(divTodoInps, submit);
     parent.append(divMaker);
   }
