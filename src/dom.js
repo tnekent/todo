@@ -375,11 +375,23 @@ class DOMTodoEntry {
 export class DOMTodoEntryList {
   constructor() {
     this.container = document.createElement("div");
+    this.entries = [];
   }
 
   addEntryToList(entry, id, project) {
     const domEntry = new DOMTodoEntry(entry, id, project);
+    this.entries.push(domEntry);
     domEntry.display(this.container);
+  }
+
+  showAllEntries() {
+    this.container.replaceChildren(...this.entries.map(e => e.domEntry));
+  }
+
+  filterEntries(projectName) {
+    const filteredEntries = this.entries.filter(e => e.project.name === projectName);
+    console.log(filteredEntries)
+    this.container.replaceChildren(...filteredEntries.map(e => e.domEntry));
   }
 
   showStoredProjects() {
@@ -409,8 +421,9 @@ export class DOMTodoEntryList {
 }
 
 export class DOMProjectFilter {
-  constructor() {
+  constructor(entryList) {
     this.projects = projectStorage.getProjects();
+    this.entryList = entryList;
   }
 
   attachHeader(parent) {
@@ -425,7 +438,7 @@ export class DOMProjectFilter {
     const pAllName = document.createElement("p");
 
     pAllName.textContent = "All";
-    container.classList.add("_project-option", "_all-filter");
+    container.classList.add("_project-option", "_all-filter", "selected");
 
     container.append(pAllName);
     parent.append(container);
@@ -449,6 +462,25 @@ export class DOMProjectFilter {
       itemContainer.append(pProjectName);
       container.append(itemContainer);
     }
+
+    container.addEventListener("click", (e) => {
+      if (e.target.classList.contains("_project-option")) {
+        const selectedFilter = e.target;
+        const projectName = selectedFilter.textContent;
+
+        const prevSelected = container.querySelector(".selected");
+        prevSelected.classList.remove("selected");
+
+        if (this.projects.find(p => p.name === projectName)) {
+          this.entryList.filterEntries(projectName);
+        } else {
+          // Clicked "All"
+          this.entryList.showAllEntries();
+        }
+
+        selectedFilter.classList.add("selected");
+      }
+    })
 
     parent.append(container);
   }

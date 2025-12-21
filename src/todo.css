@@ -363,6 +363,10 @@ body {
   background-color: #ddd;
 }
 
+.project-filter ._project-option.selected {
+  font-weight: bold;
+}
+
 .project-filter ._all-filter::before {
   background: conic-gradient(hsl(0, 100%, 50%),
       hsl(60, 100%, 50%),
