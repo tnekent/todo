@@ -9,20 +9,36 @@
   /* --entry-props-padding: calc(var(--entry-minheight)/2 - var(--entry-border-size) - 18px); */
 }
 
+._project-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+._project-option::before {
+  content: "";
+  float: left;
+  height: 13px;
+  width: 13px;
+  border-radius: 100px;
+  background-color: var(--project-color);
+}
+
 body {
-  padding: 20px;
   font-family: sans-serif;
   display: grid;
   grid-template-areas:
     "entrymaker entrymaker"
-    "project-list" "todo-list";
+    "projectfilter todolist";
+  grid-template-columns: 15% 1fr;
 }
 
 .entrymaker {
   display: flex;
   gap: 20px;
   margin-bottom: 30px;
-  grid-area: "entrymaker";
+  grid-area: entrymaker;
 }
 
 .todo-inps {
@@ -104,7 +120,7 @@ body {
   flex-wrap: wrap;
   gap: 30px;
   justify-content: center;
-  grid-area: "todo-list";
+  grid-area: todolist;
 }
 
 .entry {
@@ -291,22 +307,6 @@ body {
   background-color: initial;
 }
 
-.project-selector ._option-select {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-
-.project-selector ._option-select::before {
-  content: "";
-  float: left;
-  height: 13px;
-  width: 13px;
-  border-radius: 100px;
-  background-color: var(--project-color);
-}
-
 .project-selector ._option-add {
   display: flex;
   align-items: center;
@@ -331,4 +331,44 @@ body {
 
 .project-selector ._option-add-button:hover {
   background-color: #ccc;
+}
+
+/****** PROJECT FILTER ******/
+
+.project-filter {
+  grid-area: projectfilter;
+  position: relative;
+  left: -10px;
+  border: 5px solid #aaa;
+  border-left: none;
+  border-radius: 0 20px 20px 0;
+  box-shadow: var(--entrymaker-box-shadow);
+  padding: 5px 10px 10px 25px;
+  width: 100%;
+}
+
+.project-filter>._project-list {
+  display: flex;
+  flex-direction: column;
+  padding-top: 10px;
+  font-size: 1.2rem;
+}
+
+.project-filter ._project-option {
+  padding: 5px 0;
+  padding-left: 10px;
+}
+
+.project-filter ._project-option:hover {
+  background-color: #ddd;
+}
+
+.project-filter ._all-filter::before {
+  background: conic-gradient(hsl(0, 100%, 50%),
+      hsl(60, 100%, 50%),
+      hsl(120, 100%, 50%),
+      hsl(180, 100%, 50%),
+      hsl(240, 100%, 50%),
+      hsl(300, 100%, 50%),
+      hsl(360, 100%, 50%));
 }

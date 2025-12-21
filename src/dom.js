@@ -408,6 +408,62 @@ export class DOMTodoEntryList {
   }
 }
 
+export class DOMProjectFilter {
+  constructor() {
+    this.projects = projectStorage.getProjects();
+  }
+
+  attachHeader(parent) {
+    const header = document.createElement("h1");
+    header.textContent = "Filter";
+
+    parent.append(header);
+  }
+
+  attachAllFilter(parent) {
+    const container = document.createElement("div");
+    const pAllName = document.createElement("p");
+
+    pAllName.textContent = "All";
+    container.classList.add("_project-option", "_all-filter");
+
+    container.append(pAllName);
+    parent.append(container);
+  }
+
+  attachPerProjectFilter(parent) {
+    const container = document.createElement("div");
+    container.classList.add("_project-list");
+
+    this.attachAllFilter(container);
+
+    for (const p of this.projects) {
+      const itemContainer = document.createElement("div");
+      const pProjectName = document.createElement("p")
+
+      pProjectName.textContent = p.name;
+
+      itemContainer.classList.add("_project-option");
+      itemContainer.style.setProperty("--project-color", p.color);
+
+      itemContainer.append(pProjectName);
+      container.append(itemContainer);
+    }
+
+    parent.append(container);
+  }
+
+  display(parent) {
+    const container = document.createElement("div");
+    container.classList.add("project-filter");
+
+    this.attachHeader(container);
+    this.attachPerProjectFilter(container)
+
+    parent.append(container);
+  }
+}
+
 class DOMProjectSelector {
   constructor() {
     this.projects = null;
@@ -463,7 +519,7 @@ class DOMProjectSelector {
 
       optName.textContent = p.name;
       optContainer.style.setProperty("--project-color", p.color);
-      optContainer.classList.add("_option", "_option-select", "__hori-padding");
+      optContainer.classList.add("_option", "_project-option", "__hori-padding");
 
       optContainer.addEventListener("click", () => {
         this.selectedProject = p;
