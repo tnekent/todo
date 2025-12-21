@@ -464,22 +464,25 @@ export class DOMProjectFilter {
     }
 
     container.addEventListener("click", (e) => {
-      if (e.target.classList.contains("_project-option")) {
-        const selectedFilter = e.target;
-        const projectName = selectedFilter.textContent;
+      const selectedFilter = e.target.classList.contains("_project-option") ?
+        e.target : e.target.parentElement;
+      const projectName = selectedFilter.textContent;
+      const prevSelected = container.querySelector(".selected");
 
-        const prevSelected = container.querySelector(".selected");
-        prevSelected.classList.remove("selected");
-
-        if (this.projects.find(p => p.name === projectName)) {
-          this.entryList.filterEntries(projectName);
-        } else {
-          // Clicked "All"
-          this.entryList.showAllEntries();
-        }
-
-        selectedFilter.classList.add("selected");
+      if (prevSelected.isSameNode(selectedFilter)) {
+        return;
       }
+
+      prevSelected.classList.remove("selected");
+
+      if (this.projects.find(p => p.name === projectName)) {
+        this.entryList.filterEntries(projectName);
+      } else {
+        // Clicked "All"
+        this.entryList.showAllEntries();
+      }
+
+      selectedFilter.classList.add("selected");
     })
 
     parent.append(container);
