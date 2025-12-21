@@ -121,6 +121,7 @@ body {
   gap: 30px;
   justify-content: center;
   grid-area: todolist;
+  align-self: start;
 }
 
 .entry {
