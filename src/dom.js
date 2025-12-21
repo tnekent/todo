@@ -61,6 +61,14 @@ const projectStorage = (function () {
     syncProjectEntries(project);
   }
 
+  function moveEntryToProject(oldProjectName, newProjectName, id) {
+    const oldProject = projects.get(oldProjectName);
+    const newProject = projects.get(newProjectName);
+
+    const entry = oldProject.popEntry(id);
+    newProject.addNewEntry(id, entry);
+  }
+
   function loadSavedProjects() {
     const projectMeta = JSON.parse(localStorage.getItem("projects"));
     if (!projectMeta) {
@@ -97,6 +105,7 @@ const projectStorage = (function () {
     storeEntryToProject,
     updateEntryInProject,
     removeEntryFromProject,
+    moveEntryToProject,
     getProjects
   }
 })()
@@ -181,12 +190,14 @@ class DOMTodoEntryBodyInfo {
 }
 
 class DOMTodoEntryBodyEdit {
-  constructor(project) {
+  constructor(project, parent) {
     this.project = project;
+    this.parent = parent;
     this.updateFuns = [];
     this.inputTitle = null;
     this.inputDesc = null;
     this.inputDueDate = null;
+    this.projectSelector = new DOMProjectSelector();
   }
 
   updateInfo(data) {
@@ -198,11 +209,18 @@ class DOMTodoEntryBodyEdit {
   }
 
   confirmInputs(id) {
+    const { selectedProject } = this.projectSelector;
+    if (selectedProject !== this.project) {
+      projectStorage.moveEntryToProject(this.project.name, selectedProject.name, id);
+      this.project = selectedProject;
+    }
+
     const newEntryData = {
       title: this.inputTitle.value.trim(),
       desc: this.inputDesc.value.trim(),
       dueDate: this.inputDueDate.value && moment(this.inputDueDate.value)
     };
+
     projectStorage.updateEntryInProject(this.project.name, id, newEntryData);
   }
 
@@ -238,6 +256,10 @@ class DOMTodoEntryBodyEdit {
     parent.append(container);
   }
 
+  attachProjectSelector(parent) {
+    this.projectSelector.display(parent);
+  }
+
   attachDueDateInput(parent) {
     const container = document.createElement("div");
     const labelDate = document.createElement("label");
@@ -263,9 +285,13 @@ class DOMTodoEntryBodyEdit {
   generate() {
     const container = document.createElement("div");
     container.classList.add("entry-props");
+    this.projectSelector.onUpdate(selectedProject => {
+      this.parent.style.setProperty("--project-color", selectedProject.color);
+    })
 
     this.attachTextInputs(container);
     this.attachDueDateInput(container);
+    this.attachProjectSelector(container);
 
     return container;
   }
@@ -282,7 +308,7 @@ class DOMTodoEntry {
 
   createBody() {
     const bodyInfo = new DOMTodoEntryBodyInfo(this.entry, this.id);
-    const bodyEdit = new DOMTodoEntryBodyEdit(this.project);
+    const bodyEdit = new DOMTodoEntryBodyEdit(this.project, this.domEntry);
     const bodyInfoNode = bodyInfo.generate();
     const bodyEditNode = bodyEdit.generate();
 
@@ -390,7 +416,6 @@ export class DOMTodoEntryList {
 
   filterEntries(projectName) {
     const filteredEntries = this.entries.filter(e => e.project.name === projectName);
-    console.log(filteredEntries)
     this.container.replaceChildren(...filteredEntries.map(e => e.domEntry));
   }
 
@@ -504,6 +529,7 @@ class DOMProjectSelector {
     this.projects = null;
     this.selectedProject = null;
     this.rootNode = null;
+    this.updateListeners = [];
 
     this.updateSelectableProjects();
   }
@@ -511,6 +537,10 @@ class DOMProjectSelector {
   updateSelectableProjects() {
     this.projects = projectStorage.getProjects();
     this.selectedProject = this.projects[0];
+  }
+
+  onUpdate(fn) {
+    this.updateListeners.push(fn);
   }
 
   attachCreateProjectInput(parent) {
@@ -558,7 +588,7 @@ class DOMProjectSelector {
 
       optContainer.addEventListener("click", () => {
         this.selectedProject = p;
-        document.dispatchEvent(new CustomEvent("selected-project-changed"));
+        this.updateListeners.forEach(fn => fn(p));
       })
 
       optContainer.append(optName);
@@ -589,15 +619,17 @@ class DOMProjectSelector {
     })
 
     pSelectedProject.style.setProperty("--project-color", this.selectedProject.color)
-    document.addEventListener("selected-project-changed", () => {
-      pSelectedProject.textContent = this.selectedProject.name;
-      pSelectedProject.style.setProperty("--project-color", this.selectedProject.color)
+    this.onUpdate(selectedProject => {
+      pSelectedProject.textContent = selectedProject.name;
+      pSelectedProject.style.setProperty("--project-color", selectedProject.color)
       pSelectedProject.dispatchEvent(new MouseEvent("click"));
     })
 
     this.attachProjectOptions(parent);
     parent.append(pSelectedProject);
   }
+
+
 
   display(parent) {
     const container = document.createElement("div");
@@ -622,6 +654,7 @@ export class DOMTodoEntryMaker {
     this.inpDate;
     this.domEntryList = domEntryList;
     this.projectSelector = new DOMProjectSelector();
+    this.selectedProject = null;
   }
 
   createTitleInput() {
@@ -711,10 +744,10 @@ export class DOMTodoEntryMaker {
     const divTodoInps = this.createTodoInputs();
 
     divMaker.classList.add("entrymaker");
-    divMaker.style.setProperty("--project-color", this.projectSelector.selectedProject.color);
 
-    document.addEventListener("selected-project-changed", () => {
-      divMaker.style.setProperty("--project-color", this.projectSelector.selectedProject.color);
+    divMaker.style.setProperty("--project-color", this.projectSelector.selectedProject.color);
+    this.projectSelector.onUpdate(selectedProject => {
+      divMaker.style.setProperty("--project-color", selectedProject.color);
     })
 
     this.projectSelector.display(divMaker);

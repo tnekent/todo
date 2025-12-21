@@ -43,6 +43,12 @@ export class TodoProject {
     this.entries.delete(id);
   }
 
+  popEntry(id) {
+    const entry = this.entries.get(id);
+    this.removeEntry(id);
+    return entry;
+  }
+
   changeEntry(id, data) {
     const entry = this.entries.get(id);
     for (const [k, v] of Object.entries(data)) {

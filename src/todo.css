@@ -115,6 +115,11 @@ body {
   filter: brightness(0.9);
 }
 
+.entrymaker .project-selector {
+  left: 140px;
+  top: 8px;
+}
+
 .project {
   display: flex;
   flex-wrap: wrap;
@@ -135,12 +140,12 @@ body {
   flex: 1;
   border-radius: var(--entry-box-rad);
   border: var(--entry-border-size) solid var(--project-color);
-  overflow: hidden;
   padding: 8px 15px;
   box-shadow: var(--entry-box-shadow);
   display: flex;
   flex-direction: column;
   gap: 5px;
+  position: relative;
 }
 
 .entry-text-props {
@@ -232,13 +237,16 @@ body {
   background-position: 140% 115%;
 }
 
+.project .project-selector {
+  left: 30px;
+  top: -20px;
+}
+
 
 /* PROJECT SELECTOR */
 
 .project-selector {
   position: absolute;
-  left: 140px;
-  top: 8px;
   background-color: white;
   border-radius: 6px;
 }
