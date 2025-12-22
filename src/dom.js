@@ -407,7 +407,7 @@ class DOMTodoEntry {
     document.addEventListener("click", e => {
       if (this.isEditing && !(this.domEntry.contains(e.target) || this.domEntry.isSameNode(e.target)))
         this.domEntry.dispatchEvent(new CustomEvent("edit-cancel"));
-    })
+    }, true);
 
     this.domEntry = divEntry;
     divEntry.classList.add("entry");
