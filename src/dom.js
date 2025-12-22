@@ -579,6 +579,7 @@ class DOMProjectSelector {
     if (this.expanded) {
       this.rootNode.dispatchEvent(new CustomEvent("selector-clicked"));
       this.expanded = false;
+      this.selectedProjectNode.classList.remove("__expanded");
     }
   }
 
