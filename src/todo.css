@@ -32,6 +32,7 @@ body {
     "entrymaker entrymaker"
     "projectfilter todolist";
   grid-template-columns: 15% 1fr;
+  align-items: start;
 }
 
 .entrymaker {
@@ -126,7 +127,6 @@ body {
   gap: 30px;
   justify-content: center;
   grid-area: todolist;
-  align-self: start;
 }
 
 .entry {
