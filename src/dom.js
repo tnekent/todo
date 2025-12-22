@@ -214,6 +214,7 @@ class DOMTodoEntryBodyEdit {
       projectStorage.moveEntryToProject(this.project.name, selectedProject.name, id);
       this.project = selectedProject;
     }
+    this.projectSelector.ensureCollapsed();
 
     const newEntryData = {
       title: this.inputTitle.value.trim(),
@@ -530,8 +531,16 @@ class DOMProjectSelector {
     this.selectedProject = null;
     this.rootNode = null;
     this.updateListeners = [];
+    this.expanded = false;
 
     this.updateSelectableProjects();
+  }
+
+  ensureCollapsed() {
+    if (this.expanded) {
+      this.rootNode.dispatchEvent(new CustomEvent("selector-clicked"));
+      this.expanded = false;
+    }
   }
 
   updateSelectableProjects() {
@@ -574,7 +583,6 @@ class DOMProjectSelector {
 
   attachProjectOptions(parent) {
     const container = document.createElement("div");
-    let expanded = false;
 
     container.classList.add("_option-list");
 
@@ -596,11 +604,11 @@ class DOMProjectSelector {
     })
 
     this.rootNode.addEventListener("selector-clicked", () => {
-      if (expanded) {
-        expanded = false;
+      if (this.expanded) {
+        this.expanded = false;
         parent.removeChild(container);
       } else {
-        expanded = true;
+        this.expanded = true;
         parent.append(container);
       }
     })
@@ -628,8 +636,6 @@ class DOMProjectSelector {
     this.attachProjectOptions(parent);
     parent.append(pSelectedProject);
   }
-
-
 
   display(parent) {
     const container = document.createElement("div");
@@ -726,6 +732,8 @@ export class DOMTodoEntryMaker {
 
       projectStorage.storeEntryToProject(project.name, id, entry);
       this.domEntryList.addEntryToList(entry, id, project);
+
+      this.projectSelector.ensureCollapsed();
       this.resetInputs();
     })
     return btnSubmit;
