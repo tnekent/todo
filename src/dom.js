@@ -25,16 +25,16 @@ const projectStorage = (function () {
   }
 
   function createNewProject(projectName, projectColor) {
-    if (projects.has(projectName)) {
-      return false;
-    }
-
     const project = new TodoProject(projectName, projectColor);
     projects.set(projectName, project);
     syncProjectEntries(project);
     syncProjectMetadata();
 
-    return true;
+    return project;
+  }
+
+  function doesProjectExist(projectName) {
+    return projects.has(projectName);
   }
 
   function storeEntryToProject(projectName, id, entry) {
@@ -102,6 +102,7 @@ const projectStorage = (function () {
 
   return {
     createNewProject,
+    doesProjectExist,
     storeEntryToProject,
     updateEntryInProject,
     removeEntryFromProject,
@@ -487,24 +488,38 @@ export class DOMProjectFilter {
     parent.append(container);
   }
 
-  attachPerProjectFilter(parent) {
-    const container = document.createElement("div");
-    container.classList.add("_project-list");
+  generateProjectFilter(project) {
+    const itemContainer = document.createElement("div");
+    const pProjectName = document.createElement("p")
 
+    pProjectName.textContent = project.name;
+
+    itemContainer.classList.add("_project-option");
+    itemContainer.style.setProperty("--project-color", project.color);
+    itemContainer.append(pProjectName);
+
+    return itemContainer;
+  }
+
+  attachProjectFilters(parent) {
+    const container = document.createElement("div");
+    const projectFilterNodeList = new Map();
+
+    container.classList.add("_project-list");
     this.attachAllFilter(container);
 
     for (const p of this.projects) {
-      const itemContainer = document.createElement("div");
-      const pProjectName = document.createElement("p")
-
-      pProjectName.textContent = p.name;
-
-      itemContainer.classList.add("_project-option");
-      itemContainer.style.setProperty("--project-color", p.color);
-
-      itemContainer.append(pProjectName);
-      container.append(itemContainer);
+      const projectFilter = this.generateProjectFilter(p);
+      projectFilterNodeList.set(p.name, projectFilter);
     }
+
+    container.append(...projectFilterNodeList.values())
+
+    document.addEventListener("project-created", e => {
+      const { project } = e.detail;
+      const projectFilter = this.generateProjectFilter(project);
+      container.append(projectFilter);
+    })
 
     container.addEventListener("click", (e) => {
       const selectedFilter = e.target.classList.contains("_project-option") ?
@@ -518,7 +533,8 @@ export class DOMProjectFilter {
 
       prevSelected.classList.remove("selected");
 
-      if (this.projects.find(p => p.name === projectName)) {
+      const projects = projectStorage.getProjects();
+      if (projects.find(p => p.name === projectName)) {
         this.entryList.filterEntries(projectName);
       } else {
         // Clicked "All"
@@ -536,7 +552,7 @@ export class DOMProjectFilter {
     container.classList.add("project-filter");
 
     this.attachHeader(container);
-    this.attachPerProjectFilter(container)
+    this.attachProjectFilters(container)
 
     parent.append(container);
   }
@@ -587,14 +603,19 @@ class DOMProjectSelector {
         return;
       }
 
-      const projectCreated = projectStorage.createNewProject(projectName, "red");
-      if (!projectCreated) {
+      if (projectStorage.doesProjectExist(projectName)) {
         alert("Another project already uses this name");
         return;
       }
 
+      const project = projectStorage.createNewProject(projectName, "red");
+
       inputProjectName.value = "";
-      document.dispatchEvent(new CustomEvent("project-created"));
+      document.dispatchEvent(new CustomEvent("project-created", {
+        detail: {
+          project
+        }
+      }));
     })
 
     container.append(inputProjectName, btnProjectAdd);
