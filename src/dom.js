@@ -214,6 +214,8 @@ class DOMTodoEntryBodyEdit {
     if (selectedProject !== this.project) {
       projectStorage.moveEntryToProject(this.project.name, selectedProject.name, id);
       this.project = selectedProject;
+      this.parent.project = selectedProject;
+      this.parent.style.setProperty("--project-color", selectedProject.color);
     }
     this.projectSelector.ensureCollapsed();
 
@@ -287,8 +289,12 @@ class DOMTodoEntryBodyEdit {
   generate() {
     const container = document.createElement("div");
     container.classList.add("entry-props");
-    this.projectSelector.onUpdate(selectedProject => {
-      this.parent.style.setProperty("--project-color", selectedProject.color);
+    this.projectSelector.onSelectedProjectChange(selectedProject => {
+      container.style.setProperty("--project-color", selectedProject.color);
+    })
+    this.parent.addEventListener("edit-cancel", () => {
+      this.projectSelector.updateSelectedProject(this.project);
+      container.style.removeProperty("--project-color");
     })
 
     this.attachTextInputs(container);
@@ -565,6 +571,8 @@ class DOMProjectSelector {
     this.rootNode = null;
     this.updateListeners = [];
     this.expanded = false;
+
+    this.selectedProjectNode = null;
   }
 
   ensureCollapsed() {
@@ -574,11 +582,17 @@ class DOMProjectSelector {
     }
   }
 
-  updateSelectableProjects() {
+  updateProjectList() {
     this.projects = projectStorage.getProjects();
   }
 
-  onUpdate(fn) {
+  updateSelectedProject(project) {
+    this.selectedProject = project;
+    this.rootNode.style.setProperty("--project-color", project.color);
+    this.selectedProjectNode.textContent = project.name;
+  }
+
+  onSelectedProjectChange(fn) {
     this.updateListeners.push(fn);
   }
 
@@ -638,6 +652,8 @@ class DOMProjectSelector {
         optContainer.addEventListener("click", () => {
           this.selectedProject = p;
           this.updateListeners.forEach(fn => fn(p));
+          this.updateSelectedProject(p);
+          this.ensureCollapsed();
         })
 
         optContainer.append(optName);
@@ -662,7 +678,7 @@ class DOMProjectSelector {
     })
 
     document.addEventListener("project-created", () => {
-      this.updateSelectableProjects();
+      this.updateProjectList();
       const newOptions = generateOptions();
       optListContainer.replaceChildren(...newOptions);
     });
@@ -672,19 +688,13 @@ class DOMProjectSelector {
 
   attachProjectDisplay(parent) {
     const pSelectedProject = document.createElement("p");
+    this.selectedProjectNode = pSelectedProject;
 
     pSelectedProject.textContent = this.selectedProject.name;
     pSelectedProject.classList.add("_selected-project-name", "__hori-padding");
     pSelectedProject.addEventListener("click", () => {
       this.rootNode.dispatchEvent(new CustomEvent("selector-clicked"));
       pSelectedProject.classList.toggle("__expanded");
-    })
-
-    pSelectedProject.style.setProperty("--project-color", this.selectedProject.color)
-    this.onUpdate(selectedProject => {
-      pSelectedProject.textContent = selectedProject.name;
-      pSelectedProject.style.setProperty("--project-color", selectedProject.color)
-      pSelectedProject.dispatchEvent(new MouseEvent("click"));
     })
 
     this.attachProjectOptions(parent);
@@ -813,7 +823,7 @@ export class DOMTodoEntryMaker {
     divMaker.classList.add("entrymaker");
 
     divMaker.style.setProperty("--project-color", this.projectSelector.selectedProject.color);
-    this.projectSelector.onUpdate(selectedProject => {
+    this.projectSelector.onSelectedProjectChange(selectedProject => {
       divMaker.style.setProperty("--project-color", selectedProject.color);
     })
 
