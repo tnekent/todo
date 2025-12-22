@@ -312,14 +312,14 @@ body {
   background-color: #ccc;
 }
 
-.project-selector ._option:hover:last-child {
-  background-color: initial;
-}
-
 .project-selector ._option-add {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.project-selector ._option-add:hover {
+  background-color: initial;
 }
 
 .project-selector ._option-add-input {

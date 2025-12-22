@@ -575,6 +575,9 @@ class DOMProjectSelector {
         alert("Another project already uses this name");
         return;
       }
+
+      inputProjectName.value = "";
+      document.dispatchEvent(new CustomEvent("project-created"));
     })
 
     container.append(inputProjectName, btnProjectAdd);
@@ -583,25 +586,35 @@ class DOMProjectSelector {
 
   attachProjectOptions(parent) {
     const container = document.createElement("div");
-
+    const optListContainer = document.createElement("div");
     container.classList.add("_option-list");
 
-    this.projects.forEach(p => {
-      const optContainer = document.createElement("div");
-      const optName = document.createElement("p");
+    const generateOptions = () => {
+      const options = [];
 
-      optName.textContent = p.name;
-      optContainer.style.setProperty("--project-color", p.color);
-      optContainer.classList.add("_option", "_project-option", "__hori-padding");
+      this.projects.forEach(p => {
+        const optContainer = document.createElement("div");
+        const optName = document.createElement("p");
 
-      optContainer.addEventListener("click", () => {
-        this.selectedProject = p;
-        this.updateListeners.forEach(fn => fn(p));
+        optName.textContent = p.name;
+        optContainer.style.setProperty("--project-color", p.color);
+        optContainer.classList.add("_option", "_project-option", "__hori-padding");
+
+        optContainer.addEventListener("click", () => {
+          this.selectedProject = p;
+          this.updateListeners.forEach(fn => fn(p));
+        })
+
+        optContainer.append(optName);
+        options.push(optContainer);
       })
 
-      optContainer.append(optName);
-      container.append(optContainer);
-    })
+      return options;
+    }
+
+    const options = generateOptions();
+    optListContainer.append(...options);
+    container.append(optListContainer);
 
     this.rootNode.addEventListener("selector-clicked", () => {
       if (this.expanded) {
@@ -612,6 +625,12 @@ class DOMProjectSelector {
         parent.append(container);
       }
     })
+
+    document.addEventListener("project-created", () => {
+      this.updateSelectableProjects();
+      const newOptions = generateOptions();
+      optListContainer.replaceChildren(...newOptions);
+    });
 
     this.attachCreateProjectInput(container);
   }
