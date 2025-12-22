@@ -303,7 +303,10 @@ class DOMTodoEntry {
     this.entry = entry;
     this.id = id;
     this.project = project;
+
     this.domEntry;
+
+    this.isEditing = false;
     this.validEdit = false;
   }
 
@@ -318,6 +321,7 @@ class DOMTodoEntry {
     this.domEntry.addEventListener("edit-start", () => {
       this.domEntry.replaceChild(bodyEditNode, bodyInfoNode);
       bodyEdit.updateInfo(this.entry);
+      this.isEditing = true;
     });
     this.domEntry.addEventListener("edit-confirm", () => {
       if (bodyEdit.areInputsValid()) {
@@ -326,11 +330,16 @@ class DOMTodoEntry {
         this.domEntry.replaceChild(bodyInfoNode, bodyEditNode);
         bodyInfo.updateInfo(this.entry);
         this.domEntry.dispatchEvent(new CustomEvent("edit-synced"));
+        this.isEditing = false;
       } else {
         this.validEdit = false;
         alert("Title is required.");
         return;
       }
+    });
+    this.domEntry.addEventListener("edit-cancel", () => {
+      this.domEntry.replaceChild(bodyInfoNode, bodyEditNode);
+      this.isEditing = false;
     });
 
     return bodyInfoNode;
@@ -349,20 +358,23 @@ class DOMTodoEntry {
 
   createEditButton() {
     const btnEdit = document.createElement("button");
-    let isEditing = false;
 
     btnEdit.classList.add("entry-action", "entry-edit");
     btnEdit.addEventListener("click", () => {
-      if (isEditing) {
+      if (this.isEditing) {
         this.domEntry.dispatchEvent(new CustomEvent("edit-confirm"));
       } else {
         this.domEntry.dispatchEvent(new CustomEvent("edit-start"));
       }
-      if (!isEditing || this.validEdit) {
-        btnEdit.classList.toggle("entry-edit-confirm");
-        isEditing = !isEditing;
-      }
+
+      btnEdit.classList.toggle("entry-edit-confirm");
     });
+
+    this.domEntry.addEventListener("edit-cancel", () => {
+      btnEdit.classList.remove("entry-edit-confirm");
+      this.isEditing = false;
+      return;
+    })
     return btnEdit;
   }
 
@@ -390,6 +402,11 @@ class DOMTodoEntry {
   display(parent) {
     const divEntry = document.createElement("div");
     divEntry.style.setProperty("--project-color", this.project.color);
+
+    document.addEventListener("click", e => {
+      if (this.isEditing && !(this.domEntry.contains(e.target) || this.domEntry.isSameNode(e.target)))
+        this.domEntry.dispatchEvent(new CustomEvent("edit-cancel"));
+    })
 
     this.domEntry = divEntry;
     divEntry.classList.add("entry");
@@ -665,6 +682,11 @@ class DOMProjectSelector {
     this.rootNode.addEventListener("selector-clicked", () => {
       container.classList.toggle("__expanded")
     });
+
+    document.addEventListener("click", (e) => {
+      if (!container.contains(e.target))
+        this.ensureCollapsed();
+    })
 
     this.attachProjectDisplay(container);
 
