@@ -198,7 +198,7 @@ class DOMTodoEntryBodyEdit {
     this.inputTitle = null;
     this.inputDesc = null;
     this.inputDueDate = null;
-    this.projectSelector = new DOMProjectSelector();
+    this.projectSelector = new DOMProjectSelector(project);
   }
 
   updateInfo(data) {
@@ -559,14 +559,12 @@ export class DOMProjectFilter {
 }
 
 class DOMProjectSelector {
-  constructor() {
-    this.projects = null;
-    this.selectedProject = null;
+  constructor(selectedProject) {
+    this.projects = projectStorage.getProjects();
+    this.selectedProject = selectedProject || this.projects[0];
     this.rootNode = null;
     this.updateListeners = [];
     this.expanded = false;
-
-    this.updateSelectableProjects();
   }
 
   ensureCollapsed() {
@@ -578,7 +576,6 @@ class DOMProjectSelector {
 
   updateSelectableProjects() {
     this.projects = projectStorage.getProjects();
-    this.selectedProject = this.projects[0];
   }
 
   onUpdate(fn) {
