@@ -304,6 +304,11 @@ body {
   padding-bottom: 3px;
 }
 
+.project-selector ._option-list>div {
+  max-height: 150px;
+  overflow: auto;
+}
+
 .project-selector ._option {
   display: flex;
   height: 34px;
