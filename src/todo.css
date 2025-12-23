@@ -1,6 +1,7 @@
 :root {
   --entrymaker-bor-rad: 20px;
   --entrymaker-box-shadow: 7px 7px 1px #111;
+  --entrymaker-border-size: 8px;
   --entry-box-rad: 15px;
   --entry-box-shadow: 5px 5px 1px #111;
   --entry-minheight: 60px;
@@ -8,17 +9,37 @@
   /* --entry-props-padding: calc(var(--entry-minheight)/2 - var(--entry-border-size) - 18px); */
 }
 
+._project-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+._project-option::before {
+  content: "";
+  float: left;
+  height: 13px;
+  width: 13px;
+  border-radius: 100px;
+  background-color: var(--project-color);
+}
+
 body {
-  padding: 20px;
   font-family: sans-serif;
+  display: grid;
+  grid-template-areas:
+    "entrymaker entrymaker"
+    "projectfilter todolist";
+  grid-template-columns: 15% 1fr;
+  align-items: start;
 }
 
 .entrymaker {
-  display: grid;
   display: flex;
-  grid-template-columns: 1fr 100px;
   gap: 20px;
-  margin-bottom: 30px;
+  margin: 20px 20px 30px 20px;
+  grid-area: entrymaker;
 }
 
 .todo-inps {
@@ -27,7 +48,7 @@ body {
   display: flex;
   flex-flow: nowrap column;
   gap: 10px;
-  border: 8px solid darkseagreen;
+  border: var(--entrymaker-border-size) solid var(--project-color);
   border-radius: var(--entrymaker-bor-rad);
   box-shadow: var(--entrymaker-box-shadow);
 }
@@ -95,16 +116,22 @@ body {
   filter: brightness(0.9);
 }
 
-.entries-list {
+.entrymaker .project-selector {
+  left: 140px;
+  top: 8px;
+}
+
+.project {
   display: flex;
   flex-wrap: wrap;
   gap: 30px;
   justify-content: center;
+  grid-area: todolist;
 }
 
 .entry {
   display: flex;
-  width: 80%;
+  width: 90%;
   gap: 20px;
   min-height: var(--entry-minheight);
 }
@@ -112,13 +139,13 @@ body {
 .entry-props {
   flex: 1;
   border-radius: var(--entry-box-rad);
-  border: var(--entry-border-size) solid hsl(32, 78%, 63%);
-  overflow: hidden;
+  border: var(--entry-border-size) solid var(--project-color);
   padding: 8px 15px;
   box-shadow: var(--entry-box-shadow);
   display: flex;
   flex-direction: column;
   gap: 5px;
+  position: relative;
 }
 
 .entry-text-props {
@@ -208,4 +235,175 @@ body {
   background-repeat: no-repeat;
   background-size: 85%;
   background-position: 140% 115%;
+}
+
+.project .project-selector {
+  left: 30px;
+  top: -20px;
+}
+
+
+/* PROJECT SELECTOR */
+
+.project-selector {
+  position: absolute;
+  background-color: white;
+  border-radius: 6px;
+}
+
+.project-selector:hover {
+  background-color: #cccccc;
+}
+
+.project-selector .__hori-padding {
+  padding: 0 10px;
+}
+
+.project-selector.__expanded {
+  border: calc(var(--entrymaker-border-size) - 3px) solid var(--project-color);
+  border-radius: 9px;
+  box-shadow: var(--entrymaker-box-shadow);
+}
+
+.project-selector.__expanded:hover {
+  background-color: white;
+}
+
+.project-selector>._selected-project-name {
+  display: flex;
+  gap: 5px;
+  justify-content: space-between;
+  font-size: 1.3rem;
+  font-weight: bold;
+  padding-right: 0;
+  cursor: pointer;
+}
+
+.project-selector.__expanded>._selected-project-name {
+  background-color: var(--project-color);
+  border-radius: none;
+}
+
+.project-selector>._selected-project-name::after {
+  content: "";
+  width: 30px;
+  background: url(images/dropdown.svg) no-repeat;
+  background-position: -3px center;
+  background-size: 30px;
+  display: inline-block;
+}
+
+.project-selector>._selected-project-name.__expanded::after {
+  transform: rotateX(180deg);
+}
+
+.project-selector ._option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 3px;
+}
+
+.project-selector ._option-list>div {
+  max-height: 150px;
+  overflow: auto;
+}
+
+.project-selector ._option {
+  display: flex;
+  height: 34px;
+}
+
+.project-selector ._option:hover {
+  background-color: #ccc;
+}
+
+.project-selector ._option-delete-button {
+  width: 30px;
+  height: 80%;
+  background: url(images/trash_red.svg) no-repeat center center;
+  background-size: 85%;
+  border: none;
+  border-radius: 5px;
+  margin-left: auto;
+}
+
+.project-selector ._option-delete-button:hover {
+  background-image: url(images/trash.svg);
+  background-color: hsl(0, 100%, 70%);
+}
+
+
+.project-selector ._option-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.project-selector ._option-add:hover {
+  background-color: initial;
+}
+
+.project-selector ._option-add-input {
+  border: none;
+  border-bottom: 2px solid #555;
+}
+
+.project-selector ._option-add-button {
+  background: url(images/add.svg);
+  background-position: center center;
+  background-size: 100%;
+  height: 30px;
+  width: 30px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.project-selector ._option-add-button:hover {
+  background-color: #ccc;
+}
+
+/****** PROJECT FILTER ******/
+
+.project-filter {
+  grid-area: projectfilter;
+  position: relative;
+  left: -10px;
+  border: 5px solid #aaa;
+  border-left: none;
+  border-radius: 0 20px 20px 0;
+  box-shadow: var(--entrymaker-box-shadow);
+  padding: 5px 10px 10px 25px;
+  width: 100%;
+}
+
+.project-filter>._project-list {
+  display: flex;
+  flex-direction: column;
+  padding-top: 10px;
+  font-size: 1.2rem;
+}
+
+.project-filter ._project-option {
+  padding: 5px 0;
+  padding-left: 10px;
+}
+
+.project-filter ._project-option:hover {
+  background-color: #ddd;
+}
+
+.project-filter ._project-option.selected {
+  font-weight: bold;
+}
+
+.project-filter ._all-filter::before {
+  background: conic-gradient(hsl(0, 100%, 50%),
+      hsl(60, 100%, 50%),
+      hsl(120, 100%, 50%),
+      hsl(180, 100%, 50%),
+      hsl(240, 100%, 50%),
+      hsl(300, 100%, 50%),
+      hsl(360, 100%, 50%));
 }

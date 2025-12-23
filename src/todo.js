@@ -4,12 +4,13 @@ const PRIORITY = {
   HIGH: 3
 }
 
-class TodoEntry {
-  constructor({ title, desc, dueDate, done = false }) {
+export class TodoEntry {
+  constructor({ title, desc, dueDate, done = false, createDate }) {
     this.title = title;
     this.desc = desc;
     this.dueDate = dueDate ? new Date(dueDate) : null;
     this.done = done;
+    this.createDate = createDate || Date.now();
   }
 
   toJSONString() {
@@ -21,27 +22,42 @@ class TodoEntry {
   }
 
   static fromJSON(entryJSON) {
-    const entryObj = JSON.parse(entryJSON);
-    const { title, desc, dueDate, done } = entryObj;
-    return new this(title, desc, dueDate, done);
+    const entryData = JSON.parse(entryJSON);
+    return new this(entryData);
   }
 }
 
-export const TodoEntryList = {
-  entries: new Map(),
-  addNewEntry(id, data) {
-    const entry = new TodoEntry(data);
+export class TodoProject {
+  constructor(name, color) {
+    this.name = name;
+    this.color = color;
+    this.entries = new Map();
+  }
+
+  addNewEntry(id, entry) {
     this.entries.set(id, entry);
     return entry;
-  },
+  }
+
   removeEntry(id) {
     this.entries.delete(id);
-  },
+  }
+
+  popEntry(id) {
+    const entry = this.entries.get(id);
+    this.removeEntry(id);
+    return entry;
+  }
+
   changeEntry(id, data) {
-    const entry = this.entries.get(id)
+    const entry = this.entries.get(id);
     for (const [k, v] of Object.entries(data)) {
       entry[k] = v;
     }
     return entry;
+  }
+
+  getAllEntryIDs() {
+    return Array.from(this.entries.keys());
   }
 }
