@@ -695,11 +695,15 @@ class DOMProjectSelector {
     const container = document.createElement("div");
     const inputProjectName = document.createElement("input");
     const btnProjectAdd = document.createElement("button");
+    const inputProjectColor = document.createElement("input");
 
     container.classList.add("_option", "_option-add", "__hori-padding");
 
     inputProjectName.placeholder = "Create a new project";
     inputProjectName.classList.add("_option-add-input");
+
+    inputProjectColor.type = "color";
+    inputProjectColor.classList.add("_option-add-color");
 
     btnProjectAdd.classList.add("_option-add-button");
     btnProjectAdd.addEventListener("click", () => {
@@ -714,7 +718,7 @@ class DOMProjectSelector {
         return;
       }
 
-      const project = projectStorage.createNewProject(projectName, "red");
+      const project = projectStorage.createNewProject(projectName, inputProjectColor.value);
 
       inputProjectName.value = "";
       document.dispatchEvent(new CustomEvent("project-created", {
@@ -724,7 +728,7 @@ class DOMProjectSelector {
       }));
     })
 
-    container.append(inputProjectName, btnProjectAdd);
+    container.append(inputProjectColor, inputProjectName, btnProjectAdd);
     parent.append(container);
   }
 

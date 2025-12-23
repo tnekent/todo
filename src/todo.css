@@ -344,6 +344,10 @@ body {
   background-color: initial;
 }
 
+.project-selector ._option-add-color {
+  width: 25px;
+}
+
 .project-selector ._option-add-input {
   border: none;
   border-bottom: 2px solid #555;
