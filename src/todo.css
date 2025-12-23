@@ -305,12 +305,29 @@ body {
 }
 
 .project-selector ._option {
+  display: flex;
   height: 34px;
 }
 
 .project-selector ._option:hover {
   background-color: #ccc;
 }
+
+.project-selector ._option-delete-button {
+  width: 30px;
+  height: 80%;
+  background: url(images/trash_red.svg) no-repeat center center;
+  background-size: 85%;
+  border: none;
+  border-radius: 5px;
+  margin-left: auto;
+}
+
+.project-selector ._option-delete-button:hover {
+  background-image: url(images/trash.svg);
+  background-color: hsl(0, 100%, 70%);
+}
+
 
 .project-selector ._option-add {
   display: flex;

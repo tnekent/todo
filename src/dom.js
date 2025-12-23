@@ -3,7 +3,6 @@ import moment from "moment";
 
 const projectStorage = (function () {
   const projects = new Map();
-  const onEntryRemoveListeners = [];
 
   function syncProjectMetadata() {
     const metadata = [];
@@ -38,6 +37,12 @@ const projectStorage = (function () {
     return projects.has(projectName);
   }
 
+  function removeProject(projectName) {
+    projects.delete(projectName);
+    localStorage.removeItem("project-" + projectName);
+    syncProjectMetadata();
+  }
+
   function storeEntryToProject(projectName, id, entry) {
     const project = projects.get(projectName)
 
@@ -59,7 +64,6 @@ const projectStorage = (function () {
 
     project.removeEntry(id);
     localStorage.removeItem(entryKey);
-    onEntryRemoveListeners.forEach(fn => fn(id));
     syncProjectEntries(project);
   }
 
@@ -69,6 +73,8 @@ const projectStorage = (function () {
 
     const entry = oldProject.popEntry(id);
     newProject.addNewEntry(id, entry);
+    syncProjectEntries(oldProject);
+    syncProjectEntries(newProject);
   }
 
   function loadSavedProjects() {
@@ -90,6 +96,10 @@ const projectStorage = (function () {
     }
   }
 
+  function isProjectNotEmpty(projectName) {
+    return projects.get(projectName).entries.size > 0;
+  }
+
   function getProjects() {
     if (projects.size === 0) {
       createNewProject("General", "orange");
@@ -109,11 +119,13 @@ const projectStorage = (function () {
   return {
     createNewProject,
     doesProjectExist,
+    removeProject,
     storeEntryToProject,
     updateEntryInProject,
     removeEntryFromProject,
     moveEntryToProject,
     onEntryRemove,
+    isProjectNotEmpty,
     getProjects
   }
 })()
@@ -142,7 +154,7 @@ class DOMTodoEntryBodyInfo {
     }
   }
 
-  updateInfo(data) {
+  updateInputs(data) {
     this.updateFuns.forEach(f => f(data));
   }
 
@@ -198,41 +210,40 @@ class DOMTodoEntryBodyInfo {
 }
 
 class DOMTodoEntryBodyEdit {
-  constructor(project, parent) {
-    this.project = project;
+  constructor(parent) {
     this.parent = parent;
-    this.updateFuns = [];
+    this.currentProject = null;
+
     this.inputTitle = null;
     this.inputDesc = null;
     this.inputDueDate = null;
-    this.projectSelector = new DOMProjectSelector(project);
+
+    this.projectSelector = new DOMProjectSelector();
   }
 
-  updateInfo(data) {
-    this.updateFuns.forEach(f => f(data));
+  updateInputs(entry, project) {
+    this.inputTitle.value = entry.title;
+    this.inputDesc.value = entry.desc;
+
+    this.inputDueDate.value = moment(entry.dueDate).format("yyyy-MM-DD");
+    // For styling with toggleAddPropFill
+    this.inputDueDate.dispatchEvent(new InputEvent("input"));
+
+    this.currentProject = project;
+    this.projectSelector.updateSelectedProject(project);
   }
 
   areInputsValid() {
     return this.inputTitle.value.trim() !== "";
   }
 
-  confirmInputs(id) {
-    const { selectedProject } = this.projectSelector;
-    if (selectedProject !== this.project) {
-      projectStorage.moveEntryToProject(this.project.name, selectedProject.name, id);
-      this.project = selectedProject;
-      this.parent.project = selectedProject;
-      this.parent.style.setProperty("--project-color", selectedProject.color);
-    }
-    this.projectSelector.ensureCollapsed();
-
-    const newEntryData = {
+  getInputs() {
+    return {
+      project: this.projectSelector.selectedProject,
       title: this.inputTitle.value.trim(),
       desc: this.inputDesc.value.trim(),
       dueDate: this.inputDueDate.value && moment(this.inputDueDate.value)
-    };
-
-    projectStorage.updateEntryInProject(this.project.name, id, newEntryData);
+    }
   }
 
   attachTitle(parent) {
@@ -241,7 +252,6 @@ class DOMTodoEntryBodyEdit {
 
     inputTitle.classList.add("entry-prop-title");
     inputTitle.placeholder = "Title";
-    this.updateFuns.push(({ title }) => inputTitle.value = title);
 
     parent.append(inputTitle);
   }
@@ -252,7 +262,6 @@ class DOMTodoEntryBodyEdit {
 
     inputDesc.classList.add("entry-prop-desc");
     inputDesc.placeholder + "Description";
-    this.updateFuns.push(({ desc }) => inputDesc.value = desc);
 
     parent.append(inputDesc);
   }
@@ -282,13 +291,6 @@ class DOMTodoEntryBodyEdit {
     labelDate.textContent = "Due: ";
     container.append(labelDate, inputDueDate);
     container.classList.add("duedate-inp", "add-prop");
-    this.updateFuns.push(({ dueDate }) => {
-      inputDueDate.value = moment(dueDate).format("yyyy-MM-DD");
-
-      // For styling with toggleAddPropFill
-      inputDueDate.dispatchEvent(new InputEvent("input"));
-    });
-    toggleAddPropFill(container, inputDueDate);
 
     parent.append(container);
   }
@@ -300,7 +302,7 @@ class DOMTodoEntryBodyEdit {
       container.style.setProperty("--project-color", selectedProject.color);
     })
     this.parent.addEventListener("edit-cancel", () => {
-      this.projectSelector.updateSelectedProject(this.project);
+      this.projectSelector.updateSelectedProject(this.currentProject);
       container.style.removeProperty("--project-color");
     })
 
@@ -324,25 +326,51 @@ class DOMTodoEntry {
     this.validEdit = false;
   }
 
+  removeSelf() {
+    this.domEntry.remove();
+  }
+
+  syncChanges({ title, desc, dueDate, project }) {
+    if (this.project.name !== project.name) {
+      projectStorage.moveEntryToProject(this.project.name, project.name, this.id);
+      this.project = project;
+      this.domEntry.style.setProperty("--project-color", project.color);
+      document.dispatchEvent(new CustomEvent("entry-moved", {
+        detail: {
+          entryID: this.id
+        }
+      }))
+    }
+
+    projectStorage.updateEntryInProject(this.project.name, this.id, {
+      title,
+      desc,
+      dueDate
+    });
+  }
+
   createBody() {
     const bodyInfo = new DOMTodoEntryBodyInfo(this.entry, this.id);
-    const bodyEdit = new DOMTodoEntryBodyEdit(this.project, this.domEntry);
+    const bodyEdit = new DOMTodoEntryBodyEdit(this.domEntry);
     const bodyInfoNode = bodyInfo.generate();
     const bodyEditNode = bodyEdit.generate();
 
-    bodyInfo.updateInfo(this.entry);
+    bodyInfo.updateInputs(this.entry);
 
     this.domEntry.addEventListener("edit-start", () => {
       this.domEntry.replaceChild(bodyEditNode, bodyInfoNode);
-      bodyEdit.updateInfo(this.entry);
+      bodyEdit.updateInputs(this.entry, this.project);
+      bodyEdit
       this.isEditing = true;
     });
     this.domEntry.addEventListener("edit-confirm", () => {
       if (bodyEdit.areInputsValid()) {
         this.validEdit = true;
-        bodyEdit.confirmInputs(this.id);
+
+        this.syncChanges(bodyEdit.getInputs());
         this.domEntry.replaceChild(bodyInfoNode, bodyEditNode);
-        bodyInfo.updateInfo(this.entry);
+
+        bodyInfo.updateInputs(this.entry);
         this.domEntry.dispatchEvent(new CustomEvent("edit-synced"));
         this.isEditing = false;
       } else {
@@ -363,8 +391,13 @@ class DOMTodoEntry {
     const btnDelete = document.createElement("button");
 
     btnDelete.addEventListener("click", () => {
-      this.domEntry.remove();
       projectStorage.removeEntryFromProject(this.project.name, this.id);
+      document.dispatchEvent(new CustomEvent("entry-deleted", {
+        detail: {
+          entryID: this.id
+        }
+      }))
+      this.removeSelf();
     });
     btnDelete.classList.add("entry-delete", "entry-action");
     return btnDelete;
@@ -434,6 +467,7 @@ export class DOMTodoEntryList {
   constructor() {
     this.container = document.createElement("div");
     this.entries = new Map();
+    this.activeFilter = null;
   }
 
   addEntryToList(entry, id, project) {
@@ -442,16 +476,22 @@ export class DOMTodoEntryList {
     domEntry.display(this.container);
   }
 
+  syncEntryNodeToFilter(entryNode) {
+    if (entryNode.project.name !== this.activeFilter)
+      entryNode.removeSelf();
+  }
+
   removeEntryFromList(id) {
     this.entries.delete(id);
   }
 
   showAllEntries() {
-    this.container.replaceChildren(...this.entries.map(e => e.domEntry));
+    this.container.replaceChildren(...this.entries.values().map(e => e.domEntry));
   }
 
   filterEntries(projectName) {
-    const filteredEntries = this.entries.filter(e => e.project.name === projectName);
+    this.activeFilter = projectName;
+    const filteredEntries = Array.from(this.entries.values()).filter(e => e.project.name === projectName);
     this.container.replaceChildren(...filteredEntries.map(e => e.domEntry));
   }
 
@@ -474,11 +514,31 @@ export class DOMTodoEntryList {
       .forEach(({ entry, id, project }) => this.addEntryToList(entry, id, project));
   }
 
+  removeEntriesOfProject(projectName) {
+    for (const [id, entryNode] of this.entries.entries()) {
+      if (entryNode.project.name !== projectName) {
+        continue;
+      }
+      entryNode.removeSelf();
+      this.entries.delete(id);
+    }
+  }
+
   display(parent) {
     this.showStoredProjects();
     this.container.classList.add("project");
-    projectStorage.onEntryRemove(this.removeEntryFromList.bind(this))
     parent.append(this.container);
+
+    document.addEventListener("entry-deleted", e => {
+      this.removeEntryFromList(e.detail.entryID);
+    });
+    document.addEventListener("entry-moved", e => {
+      const entry = this.entries.get(e.detail.entryID);
+      this.syncEntryNodeToFilter(entry);
+    })
+    document.addEventListener("project-deleted", e => {
+      this.removeEntriesOfProject(e.detail.projectName);
+    })
   }
 }
 
@@ -486,6 +546,8 @@ export class DOMProjectFilter {
   constructor(entryList) {
     this.projects = projectStorage.getProjects();
     this.entryList = entryList;
+
+    this.allFilterNode = null;
   }
 
   attachHeader(parent) {
@@ -498,6 +560,7 @@ export class DOMProjectFilter {
   attachAllFilter(parent) {
     const container = document.createElement("div");
     const pAllName = document.createElement("p");
+    this.allFilterNode = container;
 
     pAllName.textContent = "All";
     container.classList.add("_project-option", "_all-filter", "selected");
@@ -536,8 +599,26 @@ export class DOMProjectFilter {
     document.addEventListener("project-created", e => {
       const { project } = e.detail;
       const projectFilter = this.generateProjectFilter(project);
+
+      projectFilterNodeList.set(project.name, projectFilter);
       container.append(projectFilter);
     })
+
+    document.addEventListener("project-deleted", e => {
+      const { projectName } = e.detail;
+      const projectFilterNode = projectFilterNodeList.get(projectName);
+      const selectedFilter = container.querySelector(".selected");
+      projectFilterNodeList.delete(projectName);
+
+      if (selectedFilter.textContent === projectName) {
+        this.allFilterNode.dispatchEvent(new MouseEvent("click", {
+          bubbles: true
+        }));
+      }
+
+      projectFilterNode.remove();
+    })
+    container.append(...projectFilterNodeList.values());
 
     container.addEventListener("click", (e) => {
       const selectedFilter = e.target.classList.contains("_project-option") ?
@@ -577,9 +658,9 @@ export class DOMProjectFilter {
 }
 
 class DOMProjectSelector {
-  constructor(selectedProject) {
+  constructor() {
     this.projects = projectStorage.getProjects();
-    this.selectedProject = selectedProject || this.projects[0];
+    this.selectedProject = this.projects[0];
     this.rootNode = null;
     this.updateListeners = [];
     this.expanded = false;
@@ -646,6 +727,33 @@ class DOMProjectSelector {
     parent.append(container);
   }
 
+  attachDeleteProjectButton(parent, projectName) {
+    const btnProjectDelete = document.createElement("button");
+
+    btnProjectDelete.classList.add("_option-delete-button");
+    btnProjectDelete.addEventListener("click", e => {
+      if (this.projects.length === 1) {
+        alert("You need at least one project.");
+        return;
+      } else if (projectStorage.isProjectNotEmpty(projectName)) {
+        let confirmed = confirm("Project " + projectName + " has entries, and deleting it will also delete these entries. Are you sure you want to proceed?");
+        if (!confirmed)
+          return;
+      }
+
+      projectStorage.removeProject(projectName);
+      document.dispatchEvent(new CustomEvent("project-deleted", {
+        detail: {
+          projectName
+        }
+      }));
+
+      e.stopPropagation();
+    })
+
+    parent.append(btnProjectDelete);
+  }
+
   attachProjectOptions(parent) {
     const container = document.createElement("div");
     const optListContainer = document.createElement("div");
@@ -670,6 +778,7 @@ class DOMProjectSelector {
         })
 
         optContainer.append(optName);
+        this.attachDeleteProjectButton(optContainer, p.name);
         options.push(optContainer);
       })
 
@@ -690,11 +799,14 @@ class DOMProjectSelector {
       }
     })
 
-    document.addEventListener("project-created", () => {
+    const onProjectListChange = () => {
       this.updateProjectList();
       const newOptions = generateOptions();
       optListContainer.replaceChildren(...newOptions);
-    });
+    }
+
+    document.addEventListener("project-created", onProjectListChange);
+    document.addEventListener("project-deleted", onProjectListChange);
 
     this.attachCreateProjectInput(container);
   }
@@ -708,6 +820,13 @@ class DOMProjectSelector {
     pSelectedProject.addEventListener("click", () => {
       this.rootNode.dispatchEvent(new CustomEvent("selector-clicked"));
       pSelectedProject.classList.toggle("__expanded");
+    })
+
+    document.addEventListener("project-deleted", e => {
+      const { projectName } = e.detail;
+      if (this.selectedProject.name === projectName)
+        this.updateSelectedProject(this.projects[0]);
+      this.updateListeners.forEach(fn => fn(this.selectedProject));
     })
 
     this.attachProjectOptions(parent);
