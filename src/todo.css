@@ -131,7 +131,7 @@ body {
 
 .entry {
   display: flex;
-  width: 80%;
+  width: 90%;
   gap: 20px;
   min-height: var(--entry-minheight);
 }
