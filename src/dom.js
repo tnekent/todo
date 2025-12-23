@@ -3,6 +3,7 @@ import moment from "moment";
 
 const projectStorage = (function () {
   const projects = new Map();
+  const onEntryRemoveListeners = [];
 
   function syncProjectMetadata() {
     const metadata = [];
@@ -58,6 +59,7 @@ const projectStorage = (function () {
 
     project.removeEntry(id);
     localStorage.removeItem(entryKey);
+    onEntryRemoveListeners.forEach(fn => fn(id));
     syncProjectEntries(project);
   }
 
@@ -98,6 +100,10 @@ const projectStorage = (function () {
     return Array.from(projects.values());
   }
 
+  function onEntryRemove(fn) {
+    onEntryRemoveListeners.push(fn);
+  }
+
   loadSavedProjects();
 
   return {
@@ -107,6 +113,7 @@ const projectStorage = (function () {
     updateEntryInProject,
     removeEntryFromProject,
     moveEntryToProject,
+    onEntryRemove,
     getProjects
   }
 })()
@@ -426,13 +433,17 @@ class DOMTodoEntry {
 export class DOMTodoEntryList {
   constructor() {
     this.container = document.createElement("div");
-    this.entries = [];
+    this.entries = new Map();
   }
 
   addEntryToList(entry, id, project) {
     const domEntry = new DOMTodoEntry(entry, id, project);
-    this.entries.push(domEntry);
+    this.entries.set(id, domEntry);
     domEntry.display(this.container);
+  }
+
+  removeEntryFromList(id) {
+    this.entries.delete(id);
   }
 
   showAllEntries() {
@@ -466,6 +477,7 @@ export class DOMTodoEntryList {
   display(parent) {
     this.showStoredProjects();
     this.container.classList.add("project");
+    projectStorage.onEntryRemove(this.removeEntryFromList.bind(this))
     parent.append(this.container);
   }
 }
