@@ -477,7 +477,7 @@ export class DOMTodoEntryList {
   }
 
   syncEntryNodeToFilter(entryNode) {
-    if (entryNode.project.name !== this.activeFilter)
+    if (this.activeFilter && entryNode.project.name !== this.activeFilter)
       entryNode.removeSelf();
   }
 
@@ -487,6 +487,7 @@ export class DOMTodoEntryList {
 
   showAllEntries() {
     this.container.replaceChildren(...this.entries.values().map(e => e.domEntry));
+    this.activeFilter = null;
   }
 
   filterEntries(projectName) {
